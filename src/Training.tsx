@@ -1,0 +1,263 @@
+import { useEffect, useRef, useState } from 'react'
+import { eligibleTechniques, MAX_REPEAT, type Catalog } from './model'
+import { TrainingSession, type LogEntry, type SessionState } from './session'
+import { BrowserSpeaker, hasJapaneseVoice, speechSupported } from './speech'
+import { load, store } from './storage'
+
+const DURATIONS = [5, 10, 15, 20, 30, 45, 60]
+
+interface Setup {
+  categoryId: string
+  beltId: string
+  minutes: number
+  /** Own choice per category. Categories without one use the value from the technique management. */
+  repeat: Record<string, number>
+}
+
+function initialSetup(catalog: Catalog): Setup {
+  const saved = load<Partial<Setup>>('setup')
+  return {
+    categoryId: (catalog.categories.find((c) => c.id === saved?.categoryId) ?? catalog.categories[0])?.id ?? '',
+    beltId: (catalog.belts.find((b) => b.id === saved?.beltId) ?? catalog.belts[0])?.id ?? '',
+    minutes: DURATIONS.includes(saved?.minutes ?? 0) ? saved!.minutes! : 15,
+    repeat: saved?.repeat ?? {},
+  }
+}
+
+function formatTime(ms: number): string {
+  const s = Math.ceil(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** Keeps the screen on while `active`. The browser drops the lock whenever the app is hidden. */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return
+    let lock: WakeLockSentinel | undefined
+    let ended = false
+    const acquire = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        const acquired = await navigator.wakeLock.request('screen')
+        if (ended) void acquired.release()
+        else lock = acquired
+      } catch {
+        // For example in low power mode. The session still works while the screen stays on.
+      }
+    }
+    void acquire()
+    document.addEventListener('visibilitychange', acquire)
+    return () => {
+      ended = true
+      document.removeEventListener('visibilitychange', acquire)
+      void lock?.release()
+    }
+  }, [active])
+}
+
+export function Training({ catalog }: { catalog: Catalog }) {
+  const [setup, setSetup] = useState(() => initialSetup(catalog))
+  const [state, setState] = useState<SessionState>()
+  const [log, setLog] = useState<LogEntry[]>()
+  const session = useRef<TrainingSession>(undefined)
+  const speaker = useRef(new BrowserSpeaker())
+
+  const running = state !== undefined && log === undefined
+  useWakeLock(running)
+
+  // Phones stop timers and speech of hidden apps, so pause cleanly instead of stumbling on.
+  useEffect(() => {
+    const onHide = () => document.visibilityState === 'hidden' && session.current?.pause()
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      session.current?.stop()
+    }
+  }, [])
+
+  const change = (part: Partial<Setup>) => {
+    const next = { ...setup, ...part }
+    setSetup(next)
+    store('setup', next)
+  }
+
+  const category = catalog.categories.find((c) => c.id === setup.categoryId)
+  if (!category) return <main className="page">Es sind noch keine Kategorien angelegt.</main>
+  const techniques = eligibleTechniques(catalog, setup.categoryId, setup.beltId)
+  const repeatProbability = Math.min(setup.repeat[category.id] ?? category.repeatProbability, MAX_REPEAT)
+
+  const start = () => {
+    const next = new TrainingSession({
+      category,
+      techniques,
+      durationMs: setup.minutes * 60_000,
+      repeatProbability,
+      speaker: speaker.current,
+      onChange: setState,
+    })
+    session.current = next
+    setLog(undefined)
+    void next.run().then(() => setLog(next.log))
+  }
+
+  if (running) return <Running session={session.current!} state={state} repetitions={category.repetitions} />
+
+  if (log) {
+    return (
+      <main className="page">
+        <h1>Training beendet</h1>
+        {log.length === 0 ? (
+          <p>Es wurde kein Satz abgeschlossen.</p>
+        ) : (
+          <ol className="log">
+            {log.map((entry, i) => (
+              <li key={i}>
+                <span>{entry.technique.name}</span>
+                <span>{entry.sets === 1 ? '1 Satz' : `${entry.sets} Sätze`}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <button
+          className="primary"
+          onClick={() => {
+            setLog(undefined)
+            setState(undefined)
+          }}
+        >
+          Fertig
+        </button>
+      </main>
+    )
+  }
+
+  return (
+    <main className="page">
+      <h1 className="brand">SenpAI</h1>
+
+      <fieldset>
+        <legend>Kategorie</legend>
+        <div className="choices">
+          {catalog.categories.map((c) => (
+            <label key={c.id} className="choice">
+              <input type="radio" name="category" checked={c.id === category.id} onChange={() => change({ categoryId: c.id })} />
+              <span>{c.name}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Gürtel</legend>
+        <div className="belts">
+          {catalog.belts.map((b) => (
+            <label key={b.id} className="belt" title={b.name}>
+              <input type="radio" name="belt" aria-label={b.name} checked={b.id === setup.beltId} onChange={() => change({ beltId: b.id })} />
+              <span style={{ background: b.color }} />
+            </label>
+          ))}
+        </div>
+        <p className="hint">
+          Bis {catalog.belts.find((b) => b.id === setup.beltId)?.name}:{' '}
+          {techniques.length === 1 ? '1 Technik' : `${techniques.length} Techniken`}
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Dauer in Minuten</legend>
+        <div className="choices">
+          {DURATIONS.map((m) => (
+            <label key={m} className="choice">
+              <input type="radio" name="duration" checked={m === setup.minutes} onChange={() => change({ minutes: m })} />
+              <span>{m}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="field">
+        <span>
+          Chance auf einen weiteren Satz <output>{Math.round(repeatProbability * 100)} %</output>
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={MAX_REPEAT * 100}
+          step={5}
+          value={Math.round(repeatProbability * 100)}
+          onChange={(e) => change({ repeat: { ...setup.repeat, [category.id]: Number(e.target.value) / 100 } })}
+        />
+      </label>
+
+      <button className="primary" disabled={techniques.length === 0} onClick={start}>
+        Training starten
+      </button>
+      {techniques.length === 0 && <p className="hint">Für diesen Gürtel gibt es in {category.name} noch keine Technik.</p>}
+
+      <VoiceTest speaker={speaker.current} />
+      <a className="quiet" href="#verwalten">
+        Techniken verwalten
+      </a>
+    </main>
+  )
+}
+
+function VoiceTest({ speaker }: { speaker: BrowserSpeaker }) {
+  const [tested, setTested] = useState(false)
+  if (!speechSupported()) return <p role="alert">Dieser Browser hat keine Sprachausgabe. Nutze Safari oder Chrome.</p>
+  const test = async () => {
+    setTested(true)
+    await speaker.speak({ lang: 'de', text: 'Ich zähle für dich.' })
+    await speaker.speak({ lang: 'ja', text: 'いち、に、さん', fallback: 'Itschi, Ni, Sann' })
+  }
+  return (
+    <div className="voice">
+      <button onClick={test}>Stimme testen</button>
+      {tested && (
+        <p className="hint">
+          {hasJapaneseVoice()
+            ? 'Nichts gehört? Stelle die Lautstärke hoch und schalte den Stummmodus aus.'
+            : 'Auf diesem Gerät fehlt eine japanische Stimme, deshalb zählt die deutsche. Du kannst Japanisch in den Einstellungen der Sprachausgabe laden.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Running({ session, state, repetitions }: { session: TrainingSession; state: SessionState; repetitions: number }) {
+  const [remaining, setRemaining] = useState(() => session.remainingMs())
+  useEffect(() => {
+    const timer = setInterval(() => setRemaining(session.remainingMs()), 250)
+    return () => clearInterval(timer)
+  }, [session])
+
+  const { technique, phase, paused, count, set, side } = state
+  let big = ''
+  if (paused) big = 'Pause'
+  else if (phase === 'ready') big = 'Bereit'
+  else if (phase === 'mawate') big = 'Mawate'
+  else if (phase === 'side') big = 'Seitenwechsel'
+  else if (phase === 'work') big = repetitions > 1 ? String(count) : 'Hajime'
+
+  return (
+    <main className="running">
+      <p className="time">{remaining > 0 ? formatTime(remaining) : 'Letzter Satz'}</p>
+      <div className="now">
+        <h1>{technique?.name ?? 'Das Training beginnt'}</h1>
+        <p className={/^\d+$/.test(big) ? 'count' : 'cue'}>{big}</p>
+        <p className="detail">
+          {technique && [`Satz ${set}`, technique.twoSided && `Seite ${side} von 2`].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      <div className="controls">
+        <button className="primary" onClick={() => (paused ? session.resume() : session.pause())}>
+          {paused ? 'Weiter' : 'Pause'}
+        </button>
+        <button disabled={!technique} onClick={() => session.skip()}>
+          Nächste Technik
+        </button>
+        <button onClick={() => session.stop()}>Beenden</button>
+      </div>
+    </main>
+  )
+}

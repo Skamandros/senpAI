@@ -1,0 +1,477 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
+import { catalogProblems, MAX_REPEAT, SECOND_STEPS, type Belt, type Catalog, type Category, type Technique } from './model'
+import { techniquePhrase } from './session'
+import { BrowserSpeaker } from './speech'
+import { load, store } from './storage'
+
+const speaker = new BrowserSpeaker()
+
+export function Admin() {
+  const [token, setToken] = useState(() => load<string>('token'))
+  const [stored, setStored] = useState<StoredCatalog>()
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    setError('')
+    loadFromGitHub(token)
+      .then((result) => {
+        if (!active) return
+        if (catalogProblems(result.catalog).length > 0) throw new Error('Die Technikliste auf GitHub ist beschädigt.')
+        store('token', token)
+        setStored(result)
+      })
+      .catch((e: Error) => {
+        if (!active) return
+        setError(e instanceof TypeError ? 'GitHub ist nicht erreichbar. Prüfe deine Internetverbindung.' : e.message)
+        if (e instanceof GitHubError && e.status === 401) store('token', undefined)
+        setToken(undefined)
+      })
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  const logout = () => {
+    store('token', undefined)
+    setToken(undefined)
+    setStored(undefined)
+  }
+
+  return (
+    <main className="page wide">
+      <header className="top">
+        <h1>Techniken verwalten</h1>
+        <a href="#">Zum Training</a>
+      </header>
+      {stored && token ? (
+        <Editor stored={stored} token={token} onStored={setStored} onLogout={logout} />
+      ) : token ? (
+        <p>Techniken werden geladen …</p>
+      ) : (
+        <Login error={error} onToken={setToken} />
+      )}
+    </main>
+  )
+}
+
+function Login({ error, onToken }: { error: string; onToken: (token: string) => void }) {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    onToken(String(new FormData(e.currentTarget).get('token')).trim())
+  }
+  return (
+    <form className="login" onSubmit={submit}>
+      <p>Zum Bearbeiten brauchst du einmalig einen Zugangsschlüssel von GitHub. Fürs Training ist er nicht nötig.</p>
+      <ol>
+        <li>
+          <a href={NEW_TOKEN_URL} target="_blank" rel="noreferrer">
+            Schlüssel auf GitHub erstellen
+          </a>
+        </li>
+        <li>Wähle dort unter „Repository access“ nur {REPOSITORY} aus.</li>
+        <li>Prüfe, dass „Contents“ auf „Read and write“ steht, erstelle den Schlüssel und füge ihn hier ein.</li>
+      </ol>
+      <label className="field">
+        <span>Zugangsschlüssel</span>
+        <input name="token" type="password" autoComplete="off" required placeholder="github_pat_…" />
+      </label>
+      <p className="hint">Er bleibt in diesem Browser gespeichert. Melde dich auf fremden Geräten danach ab.</p>
+      {error && <p role="alert">{error}</p>}
+      <button className="primary">Anmelden</button>
+    </form>
+  )
+}
+
+interface EditorProps {
+  stored: StoredCatalog
+  token: string
+  onStored: (stored: StoredCatalog) => void
+  onLogout: () => void
+}
+
+function Editor({ stored, token, onStored, onLogout }: EditorProps) {
+  // An unpublished draft survives closing the browser. It keeps the version it was based on, so publishing
+  // it over newer changes fails instead of overwriting them.
+  const [draft, setDraftState] = useState<StoredCatalog | undefined>(() => load<StoredCatalog>('draft'))
+  const [tab, setTab] = useState<'techniques' | 'categories' | 'belts'>('techniques')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ error: boolean; text: string }>()
+
+  const setDraft = (next: StoredCatalog | undefined) => {
+    setDraftState(next)
+    store('draft', next)
+  }
+  const { catalog, sha } = draft ?? stored
+  const change = (part: Partial<Catalog>) => {
+    setMessage(undefined)
+    setDraft({ sha, catalog: { ...catalog, ...part } })
+  }
+  const problems = catalogProblems(catalog)
+
+  const publish = async () => {
+    setBusy(true)
+    setMessage(undefined)
+    try {
+      const newSha = await saveToGitHub(token, { sha, catalog })
+      onStored({ sha: newSha, catalog })
+      setDraft(undefined)
+      setMessage({ error: false, text: 'Veröffentlicht. In etwa zwei Minuten sehen es alle im Training.' })
+    } catch (e) {
+      setMessage({
+        error: true,
+        text: e instanceof GitHubError ? e.message : 'GitHub ist nicht erreichbar. Dein Entwurf bleibt gespeichert.',
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const discard = async () => {
+    setBusy(true)
+    try {
+      onStored(await loadFromGitHub(token))
+      setDraft(undefined)
+      setMessage(undefined)
+    } catch (e) {
+      setMessage({ error: true, text: (e as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <nav className="tabs">
+        {(
+          [
+            ['techniques', 'Techniken'],
+            ['categories', 'Kategorien'],
+            ['belts', 'Gürtel'],
+          ] as const
+        ).map(([id, name]) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {name}
+          </button>
+        ))}
+        <button className="end" onClick={onLogout}>
+          Abmelden
+        </button>
+      </nav>
+
+      <fieldset disabled={busy} className="editor">
+        {tab === 'techniques' && <Techniques catalog={catalog} onChange={(techniques) => change({ techniques })} />}
+        {tab === 'categories' && <Categories catalog={catalog} onChange={(categories) => change({ categories })} />}
+        {tab === 'belts' && <Belts catalog={catalog} onChange={(belts) => change({ belts })} />}
+      </fieldset>
+
+      {(draft || message) && (
+        <footer className="publish">
+          <div role="status">
+            {message ? (
+              <p className={message.error ? 'error' : ''}>{message.text}</p>
+            ) : problems.length > 0 ? (
+              problems.map((p) => (
+                <p key={p} className="error">
+                  {p}
+                </p>
+              ))
+            ) : (
+              <p>Du hast unveröffentlichte Änderungen.</p>
+            )}
+          </div>
+          {draft && (
+            <>
+              <button disabled={busy} onClick={discard}>
+                Verwerfen
+              </button>
+              <button className="primary" disabled={busy || problems.length > 0} onClick={publish}>
+                {busy ? 'Moment …' : 'Veröffentlichen'}
+              </button>
+            </>
+          )}
+        </footer>
+      )}
+    </>
+  )
+}
+
+function replace<T extends { id: string }>(list: T[], id: string, part: Partial<T>): T[] {
+  return list.map((x) => (x.id === id ? { ...x, ...part } : x))
+}
+
+function move<T>(list: T[], index: number, by: -1 | 1): T[] {
+  const next = [...list]
+  ;[next[index], next[index + by]] = [next[index + by], next[index]]
+  return next
+}
+
+function formatSeconds(s: number): string {
+  if (s < 60) return `${s.toLocaleString('de')} s`
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`
+}
+
+function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Technique[]) => void }) {
+  const [categoryId, setCategoryId] = useState(catalog.categories[0]?.id ?? '')
+  const [openId, setOpenId] = useState<string>()
+  if (catalog.categories.length === 0 || catalog.belts.length === 0) {
+    return <p>Lege zuerst eine Kategorie und einen Gürtel an.</p>
+  }
+
+  const rank = new Map(catalog.belts.map((b, i) => [b.id, i]))
+  const shown = catalog.techniques
+    .filter((t) => t.categoryId === categoryId)
+    .sort((a, b) => (rank.get(a.beltId) ?? 0) - (rank.get(b.beltId) ?? 0))
+
+  const add = () => {
+    const technique: Technique = {
+      id: crypto.randomUUID(),
+      name: 'Neue Technik',
+      categoryId,
+      beltId: catalog.belts[0].id,
+      seconds: 2,
+      twoSided: false,
+      mawate: false,
+    }
+    onChange([...catalog.techniques, technique])
+    setOpenId(technique.id)
+  }
+
+  return (
+    <>
+      <div className="toolbar">
+        <label className="field">
+          <span>Kategorie</span>
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            {catalog.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button onClick={add}>Technik hinzufügen</button>
+      </div>
+      {shown.length === 0 && <p>In dieser Kategorie gibt es noch keine Technik.</p>}
+      <ul className="items">
+        {shown.map((t) => {
+          const belt = catalog.belts.find((b) => b.id === t.beltId)
+          const open = t.id === openId
+          return (
+            <li key={t.id}>
+              <button className="row" aria-expanded={open} onClick={() => setOpenId(open ? undefined : t.id)}>
+                <span className="swatch" style={{ background: belt?.color }} />
+                <strong>{t.name || 'Ohne Namen'}</strong>
+                <span className="meta">
+                  {[belt?.name, formatSeconds(t.seconds), t.twoSided && 'zwei Seiten', t.mawate && 'Mawate'].filter(Boolean).join(' · ')}
+                </span>
+              </button>
+              {open && (
+                <TechniqueForm
+                  technique={t}
+                  catalog={catalog}
+                  onChange={(part) => onChange(replace(catalog.techniques, t.id, part))}
+                  onDelete={() => onChange(catalog.techniques.filter((x) => x.id !== t.id))}
+                />
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+interface TechniqueFormProps {
+  technique: Technique
+  catalog: Catalog
+  onChange: (part: Partial<Technique>) => void
+  onDelete: () => void
+}
+
+function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueFormProps) {
+  // The nearest step, so that a value written directly into the file still has a position.
+  const step = SECOND_STEPS.reduce((best, s, i) => (Math.abs(s - t.seconds) < Math.abs(SECOND_STEPS[best] - t.seconds) ? i : best), 0)
+  const phrase = techniquePhrase(t)
+  return (
+    <div className="form">
+      <label className="field">
+        <span>Name</span>
+        <input value={t.name} onChange={(e) => onChange({ name: e.target.value })} />
+      </label>
+      <div className="field">
+        <label htmlFor={`spoken-${t.id}`}>Aussprache in japanischer Schrift (optional)</label>
+        <div className="inline">
+          <input
+            id={`spoken-${t.id}`}
+            lang="ja"
+            value={t.spoken ?? ''}
+            placeholder={techniquePhrase({ ...t, spoken: undefined }).text}
+            onChange={(e) => onChange({ spoken: e.target.value || undefined })}
+          />
+          <button onClick={() => speaker.speak(phrase)}>Anhören</button>
+        </div>
+      </div>
+      <label className="field">
+        <span>Kategorie</span>
+        <select value={t.categoryId} onChange={(e) => onChange({ categoryId: e.target.value })}>
+          {catalog.categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>Ab Gürtel</span>
+        <select value={t.beltId} onChange={(e) => onChange({ beltId: e.target.value })}>
+          {catalog.belts.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>
+          Dauer einer Wiederholung <output>{formatSeconds(t.seconds)}</output>
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={SECOND_STEPS.length - 1}
+          value={step}
+          aria-valuetext={formatSeconds(t.seconds)}
+          onChange={(e) => onChange({ seconds: SECOND_STEPS[Number(e.target.value)] })}
+        />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={t.twoSided} onChange={(e) => onChange({ twoSided: e.target.checked })} />
+        Zwei Seiten: volle Anzahl links und rechts
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={t.mawate} onChange={(e) => onChange({ mawate: e.target.checked })} />
+        Mawate: wenden und volle Anzahl zurück
+      </label>
+      <button className="danger" onClick={onDelete}>
+        Technik löschen
+      </button>
+    </div>
+  )
+}
+
+function NumberField(props: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <label className="field">
+      <span>{props.label}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={props.min}
+        max={props.max}
+        value={props.value || (props.min === 0 ? 0 : '')}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+      />
+    </label>
+  )
+}
+
+function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Category[]) => void }) {
+  const { categories, techniques } = catalog
+  const add = () =>
+    onChange([
+      ...categories,
+      { id: crypto.randomUUID(), name: 'Neue Kategorie', repetitions: 10, repeatProbability: 0.3, pauseSeconds: 3 },
+    ])
+  return (
+    <>
+      <ul className="items">
+        {categories.map((c) => {
+          const change = (part: Partial<Category>) => onChange(replace(categories, c.id, part))
+          const used = techniques.some((t) => t.categoryId === c.id)
+          return (
+            <li key={c.id} className="form">
+              <label className="field">
+                <span>Name</span>
+                <input value={c.name} onChange={(e) => change({ name: e.target.value })} />
+              </label>
+              <NumberField
+                label="Wiederholungen (1 = ohne Zählen)"
+                min={1}
+                max={99}
+                value={c.repetitions}
+                onChange={(repetitions) => change({ repetitions })}
+              />
+              <NumberField
+                label="Sekunden zum Bereitmachen"
+                min={0}
+                max={60}
+                value={c.pauseSeconds}
+                onChange={(pauseSeconds) => change({ pauseSeconds })}
+              />
+              <label className="field">
+                <span>
+                  Chance auf einen weiteren Satz <output>{Math.round(c.repeatProbability * 100)} %</output>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={MAX_REPEAT * 100}
+                  step={5}
+                  value={Math.round(c.repeatProbability * 100)}
+                  onChange={(e) => change({ repeatProbability: Number(e.target.value) / 100 })}
+                />
+              </label>
+              <button className="danger" disabled={used} onClick={() => onChange(categories.filter((x) => x.id !== c.id))}>
+                {used ? 'Löschen erst ohne Techniken möglich' : 'Kategorie löschen'}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button onClick={add}>Kategorie hinzufügen</button>
+    </>
+  )
+}
+
+function Belts({ catalog, onChange }: { catalog: Catalog; onChange: (b: Belt[]) => void }) {
+  const { belts, techniques } = catalog
+  return (
+    <>
+      <p>Die Reihenfolge geht vom niedrigsten zum höchsten Rang.</p>
+      <ul className="items">
+        {belts.map((b, i) => {
+          const used = techniques.some((t) => t.beltId === b.id)
+          return (
+            <li key={b.id} className="beltrow">
+              <input
+                type="color"
+                aria-label={`Farbe von ${b.name}`}
+                value={b.color}
+                onChange={(e) => onChange(replace(belts, b.id, { color: e.target.value }))}
+              />
+              <input aria-label="Name" value={b.name} onChange={(e) => onChange(replace(belts, b.id, { name: e.target.value }))} />
+              <button aria-label={`${b.name} nach oben`} disabled={i === 0} onClick={() => onChange(move(belts, i, -1))}>
+                ↑
+              </button>
+              <button aria-label={`${b.name} nach unten`} disabled={i === belts.length - 1} onClick={() => onChange(move(belts, i, 1))}>
+                ↓
+              </button>
+              <button
+                className="danger"
+                disabled={used}
+                title={used ? 'Diesem Gürtel sind noch Techniken zugeordnet.' : undefined}
+                onClick={() => onChange(belts.filter((x) => x.id !== b.id))}
+              >
+                Löschen
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button onClick={() => onChange([...belts, { id: crypto.randomUUID(), name: 'Neuer Gürtel', color: '#ffffff' }])}>Gürtel hinzufügen</button>
+    </>
+  )
+}

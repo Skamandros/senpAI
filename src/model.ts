@@ -1,0 +1,91 @@
+export interface Belt {
+  id: string
+  name: string
+  color: string
+}
+
+export interface Category {
+  id: string
+  name: string
+  /** Repetitions per side and direction in one set. 1 means "no counting", e.g. for Kata. */
+  repetitions: number
+  /** Suggested chance (0 to MAX_REPEAT) that another set of the same technique follows. */
+  repeatProbability: number
+  /** Time to get ready between the announcement and "Hajime". */
+  pauseSeconds: number
+}
+
+export interface Technique {
+  id: string
+  name: string
+  /** Optional Japanese spelling for the voice. Without it, the name is converted to Hiragana. */
+  spoken?: string
+  categoryId: string
+  /** Minimum belt. */
+  beltId: string
+  /** Time for one repetition. */
+  seconds: number
+  twoSided: boolean
+  mawate: boolean
+}
+
+export interface Catalog {
+  version: 1
+  /** Ordered from lowest to highest rank. */
+  belts: Belt[]
+  categories: Category[]
+  techniques: Technique[]
+}
+
+export const MAX_REPEAT = 0.9
+
+/** Slider positions for the duration of one repetition: fine for single techniques, coarse for Kata. */
+export const SECOND_STEPS = [
+  1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300,
+]
+
+/** Techniques of a category up to and including the given belt. */
+export function eligibleTechniques(catalog: Catalog, categoryId: string, beltId: string): Technique[] {
+  const rank = new Map(catalog.belts.map((b, i) => [b.id, i]))
+  const max = rank.get(beltId) ?? -1
+  return catalog.techniques.filter((t) => t.categoryId === categoryId && (rank.get(t.beltId) ?? Infinity) <= max)
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null
+}
+
+/** Checks a loaded or edited catalog. Returns German messages, empty when it is valid. */
+export function catalogProblems(value: unknown): string[] {
+  if (!isObject(value) || value.version !== 1) return ['Unbekanntes Datenformat.']
+  const { belts, categories, techniques } = value
+  if (![belts, categories, techniques].every((l) => Array.isArray(l) && l.every(isObject))) {
+    return ['Unbekanntes Datenformat.']
+  }
+  const c = value as unknown as Catalog
+  const problems: string[] = []
+  const inRange = (n: unknown, min: number, max: number) => typeof n === 'number' && n >= min && n <= max
+  const label = (x: { name: unknown }) => (typeof x.name === 'string' && x.name.trim()) || 'Ohne Namen'
+
+  for (const list of [c.belts, c.categories, c.techniques]) {
+    const ids = list.map((x) => x.id)
+    if (ids.some((id) => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length) {
+      problems.push('Fehlende oder doppelte ID.')
+    }
+    if (list.some((x) => typeof x.name !== 'string' || !x.name.trim())) problems.push('Es fehlt ein Name.')
+  }
+  for (const x of c.categories) {
+    if (!Number.isInteger(x.repetitions) || !inRange(x.repetitions, 1, 99)) {
+      problems.push(`${label(x)}: Wiederholungen müssen zwischen 1 und 99 liegen.`)
+    }
+    if (!inRange(x.repeatProbability, 0, MAX_REPEAT)) problems.push(`${label(x)}: Wahrscheinlichkeit ist ungültig.`)
+    if (!inRange(x.pauseSeconds, 0, 60)) problems.push(`${label(x)}: Pause muss zwischen 0 und 60 Sekunden liegen.`)
+  }
+  for (const x of c.techniques) {
+    if (!inRange(x.seconds, 0.5, 600)) problems.push(`${label(x)}: Dauer ist ungültig.`)
+    if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
+    if (!c.categories.some((y) => y.id === x.categoryId)) problems.push(`${label(x)}: Kategorie fehlt.`)
+    if (!c.belts.some((y) => y.id === x.beltId)) problems.push(`${label(x)}: Gürtel fehlt.`)
+  }
+  return [...new Set(problems)]
+}

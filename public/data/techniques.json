@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "belts": [
+    {
+      "id": "9kyu",
+      "name": "9. Kyu (Weiß)",
+      "color": "#ffffff"
+    },
+    {
+      "id": "8kyu",
+      "name": "8. Kyu (Gelb)",
+      "color": "#f5cf2e"
+    },
+    {
+      "id": "7kyu",
+      "name": "7. Kyu (Orange)",
+      "color": "#f08a24"
+    },
+    {
+      "id": "6kyu",
+      "name": "6. Kyu (Grün)",
+      "color": "#2f9e55"
+    },
+    {
+      "id": "5kyu",
+      "name": "5. Kyu (Blau)",
+      "color": "#2f6fd6"
+    },
+    {
+      "id": "4kyu",
+      "name": "4. Kyu (Blau)",
+      "color": "#2f6fd6"
+    },
+    {
+      "id": "3kyu",
+      "name": "3. Kyu (Braun)",
+      "color": "#8a5230"
+    },
+    {
+      "id": "2kyu",
+      "name": "2. Kyu (Braun)",
+      "color": "#8a5230"
+    },
+    {
+      "id": "1kyu",
+      "name": "1. Kyu (Braun)",
+      "color": "#8a5230"
+    },
+    {
+      "id": "dan",
+      "name": "Dan (Schwarz)",
+      "color": "#000000"
+    }
+  ],
+  "categories": [
+    {
+      "id": "kihon",
+      "name": "Kihon",
+      "repetitions": 10,
+      "repeatProbability": 0.3,
+      "pauseSeconds": 3
+    },
+    {
+      "id": "zenshin-kotai",
+      "name": "Zenshin Kotai",
+      "repetitions": 4,
+      "repeatProbability": 0.3,
+      "pauseSeconds": 4
+    },
+    {
+      "id": "kumite-waza",
+      "name": "Kumite Waza",
+      "repetitions": 5,
+      "repeatProbability": 0.3,
+      "pauseSeconds": 4
+    },
+    {
+      "id": "kata",
+      "name": "Kata",
+      "repetitions": 1,
+      "repeatProbability": 0.2,
+      "pauseSeconds": 5
+    }
+  ],
+  "techniques": [
+    {
+      "id": "kihon-1",
+      "name": "Choku Zuki",
+      "spoken": "ちょくづき",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 1.5,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kihon-2",
+      "name": "Age Uke",
+      "spoken": "あげうけ",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 2,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kihon-3",
+      "name": "Soto Uke",
+      "spoken": "そとうけ",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 2,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kihon-4",
+      "name": "Gedan Barai",
+      "spoken": "げだんばらい",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 2,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kihon-5",
+      "name": "Mae Geri",
+      "spoken": "まえげり",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 2.5,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kihon-6",
+      "name": "Uchi Uke",
+      "spoken": "うちうけ",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 2,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kihon-7",
+      "name": "Gyaku Zuki",
+      "spoken": "ぎゃくづき",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 2,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kihon-8",
+      "name": "Shuto Uke",
+      "spoken": "しゅとううけ",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 2.5,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kihon-9",
+      "name": "Yoko Geri Keage",
+      "spoken": "よこげりけあげ",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 3,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kihon-10",
+      "name": "Mawashi Geri",
+      "spoken": "まわしげり",
+      "categoryId": "kihon",
+      "beltId": "6kyu",
+      "seconds": 3,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kihon-11",
+      "name": "Ushiro Geri",
+      "spoken": "うしろげり",
+      "categoryId": "kihon",
+      "beltId": "5kyu",
+      "seconds": 3.5,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "zenshin-kotai-1",
+      "name": "Oi Zuki",
+      "spoken": "おいづき",
+      "categoryId": "zenshin-kotai",
+      "beltId": "9kyu",
+      "seconds": 2,
+      "twoSided": false,
+      "mawate": true
+    },
+    {
+      "id": "zenshin-kotai-2",
+      "name": "Age Uke",
+      "spoken": "あげうけ",
+      "categoryId": "zenshin-kotai",
+      "beltId": "9kyu",
+      "seconds": 2,
+      "twoSided": false,
+      "mawate": true
+    },
+    {
+      "id": "zenshin-kotai-3",
+      "name": "Mae Geri",
+      "spoken": "まえげり",
+      "categoryId": "zenshin-kotai",
+      "beltId": "8kyu",
+      "seconds": 2.5,
+      "twoSided": false,
+      "mawate": true
+    },
+    {
+      "id": "zenshin-kotai-4",
+      "name": "Soto Uke, Gyaku Zuki",
+      "spoken": "そとうけ、ぎゃくづき",
+      "categoryId": "zenshin-kotai",
+      "beltId": "8kyu",
+      "seconds": 3,
+      "twoSided": false,
+      "mawate": true
+    },
+    {
+      "id": "zenshin-kotai-5",
+      "name": "Shuto Uke",
+      "spoken": "しゅとううけ",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 2.5,
+      "twoSided": false,
+      "mawate": true
+    },
+    {
+      "id": "zenshin-kotai-6",
+      "name": "Mawashi Geri",
+      "spoken": "まわしげり",
+      "categoryId": "zenshin-kotai",
+      "beltId": "6kyu",
+      "seconds": 3,
+      "twoSided": false,
+      "mawate": true
+    },
+    {
+      "id": "kumite-waza-1",
+      "name": "Kizami Zuki",
+      "spoken": "きざみづき",
+      "categoryId": "kumite-waza",
+      "beltId": "8kyu",
+      "seconds": 2,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kumite-waza-2",
+      "name": "Gyaku Zuki",
+      "spoken": "ぎゃくづき",
+      "categoryId": "kumite-waza",
+      "beltId": "8kyu",
+      "seconds": 2,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kumite-waza-3",
+      "name": "Kizami Zuki, Gyaku Zuki",
+      "spoken": "きざみづき、ぎゃくづき",
+      "categoryId": "kumite-waza",
+      "beltId": "7kyu",
+      "seconds": 3,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kumite-waza-4",
+      "name": "Uraken Uchi",
+      "spoken": "うらけんうち",
+      "categoryId": "kumite-waza",
+      "beltId": "6kyu",
+      "seconds": 2.5,
+      "twoSided": true,
+      "mawate": false
+    },
+    {
+      "id": "kata-1",
+      "name": "Heian Shodan",
+      "spoken": "へいあんしょだん",
+      "categoryId": "kata",
+      "beltId": "8kyu",
+      "seconds": 40,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kata-2",
+      "name": "Heian Nidan",
+      "spoken": "へいあんにだん",
+      "categoryId": "kata",
+      "beltId": "7kyu",
+      "seconds": 40,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kata-3",
+      "name": "Heian Sandan",
+      "spoken": "へいあんさんだん",
+      "categoryId": "kata",
+      "beltId": "6kyu",
+      "seconds": 40,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kata-4",
+      "name": "Heian Yondan",
+      "spoken": "へいあんよんだん",
+      "categoryId": "kata",
+      "beltId": "5kyu",
+      "seconds": 50,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kata-5",
+      "name": "Heian Godan",
+      "spoken": "へいあんごだん",
+      "categoryId": "kata",
+      "beltId": "4kyu",
+      "seconds": 50,
+      "twoSided": false,
+      "mawate": false
+    },
+    {
+      "id": "kata-6",
+      "name": "Tekki Shodan",
+      "spoken": "てっきしょだん",
+      "categoryId": "kata",
+      "beltId": "3kyu",
+      "seconds": 50,
+      "twoSided": false,
+      "mawate": false
+    }
+  ]
+}
