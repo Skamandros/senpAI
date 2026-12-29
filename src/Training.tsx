@@ -5,6 +5,7 @@ import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './spee
 import { load, store } from './storage'
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60]
+/** The value stretches the time of a repetition. People see the speed, which is the inverse. */
 const PACES = [
   { value: 1, name: 'Prüfungsgeschwindigkeit' },
   { value: 1.5, name: 'Übungsgeschwindigkeit' },
@@ -196,7 +197,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
         <select value={setup.pace} onChange={(e) => change({ pace: Number(e.target.value) })}>
           {PACES.map((p) => (
             <option key={p.value} value={p.value}>
-              {p.name} ({p.value * 100} %)
+              {p.name} ({Math.round(100 / p.value)} %)
             </option>
           ))}
         </select>
