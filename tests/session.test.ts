@@ -44,33 +44,33 @@ const END = 'Das Training ist beendet.'
 test('announces, counts and finishes the set after the time is up', async () => {
   const { session, spoken, times } = setup({})
   await session.run()
-  expect(spoken).toEqual([START, YOI, 'A', 'はじめ', 'いち', 'に', 'やめ', END])
-  expect(times[5] - times[4]).toBe(2000)
+  expect(spoken).toEqual([START, YOI, 'A', 'いち', 'に', 'やめ', END])
+  expect(times[4] - times[3]).toBe(3000)
   expect(session.log.map((e) => [e.technique.id, e.sets])).toEqual([['A', 1]])
 })
 
 test('a repetition is never shorter than its spoken number', async () => {
   const { session, times } = setup({ techniques: [technique('A', { seconds: 0.1 })] })
   await session.run()
-  expect(times[5] - times[4]).toBe(500)
+  expect(times[4] - times[3]).toBe(500)
 })
 
 test('two sides get the full count each', async () => {
   const { session, spoken } = setup({ techniques: [technique('A', { direction: 'twoSided' })] })
   await session.run()
-  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'いち', 'に', 'Seitenwechsel.', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['いち', 'に', 'はんたい', 'いち', 'に', 'やめ'])
 })
 
 test('mawate gets the full count in both directions', async () => {
   const { session, spoken } = setup({ techniques: [technique('A', { direction: 'mawate' })] })
   await session.run()
-  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'いち', 'に', 'まわって', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['いち', 'に', 'まわって', 'いち', 'に', 'やめ'])
 })
 
 test('zenshin kotai counts forwards and backwards', async () => {
   const { session, spoken } = setup({ techniques: [technique('A', { direction: 'zenshinKotai' })] })
   await session.run()
-  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'いち', 'に', 'こうたい', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['いち', 'に', 'こうたい', 'いち', 'に', 'やめ'])
 })
 
 test('the category gives the default direction, and a technique can override it', async () => {
@@ -86,10 +86,10 @@ test('the category gives the default direction, and a technique can override it'
 test('small speech delays do not add up at a fast pace', async () => {
   const { session, times } = setup({ category: { ...category, repetitions: 10 }, techniques: [technique('A', { seconds: 0.55 })] })
   await session.run()
-  expect(times[13] - times[4]).toBeCloseTo(9 * 550, -2)
+  expect(times[12] - times[3]).toBeCloseTo(9.75 * 550, -2)
 })
 
-test('a single repetition is not counted aloud', async () => {
+test('a single repetition starts with hajime instead of a count', async () => {
   const { session, spoken } = setup({ category: { ...category, repetitions: 1 } })
   await session.run()
   expect(spoken).toEqual([START, YOI, 'A', 'はじめ', 'やめ', END])
@@ -123,7 +123,7 @@ test('a pause does not use up training time and repeats the interrupted phrase',
     [60_000, (s) => s.resume()],
   ])
   await session.run()
-  expect(spoken.slice(0, 5)).toEqual([START, YOI, 'A', 'A', 'はじめ'])
+  expect(spoken.slice(0, 5)).toEqual([START, YOI, 'A', 'A', 'いち'])
   expect(session.elapsedMs()).toBeLessThan(15_000)
   expect(now()).toBeGreaterThan(60_000)
 })
@@ -145,7 +145,7 @@ test('stop ends the session at once', async () => {
 })
 
 test('rests after a technique, then gets ready for the next one', async () => {
-  const { session, spoken, times } = setup({ durationMs: 16_000, techniques: [technique('A'), technique('B')] })
+  const { session, spoken, times } = setup({ durationMs: 20_000, techniques: [technique('A'), technique('B')] })
   await session.run()
   const yame = spoken.indexOf('やめ')
   expect(spoken.slice(yame, yame + 2)).toEqual(['やめ', YOI])
@@ -157,7 +157,7 @@ test('rests after a technique, then gets ready for the next one', async () => {
 const breaks = { everyMs: 60_000, lengthMs: 30_000 }
 
 test('takes breathing breaks after the current set', async () => {
-  const { session, spoken, times } = setup({ durationMs: 200_000, breaks, repeatProbability: 0.9, random: () => 0 })
+  const { session, spoken, times } = setup({ durationMs: 260_000, breaks, repeatProbability: 0.9, random: () => 0 })
   await session.run()
   const starts = spoken.flatMap((s, i) => (s === 'しんこきゅう' ? [i] : []))
   expect(starts).toHaveLength(2)
@@ -172,7 +172,7 @@ test('takes breathing breaks after the current set', async () => {
 })
 
 test('takes no break that would last until the end', async () => {
-  const { session, spoken } = setup({ durationMs: 85_000, breaks })
+  const { session, spoken } = setup({ durationMs: 110_000, breaks })
   await session.run()
   expect(spoken).not.toContain('しんこきゅう')
 })
@@ -183,4 +183,33 @@ test('a break can be skipped', async () => {
   const i = spoken.indexOf('しんこきゅう')
   expect(spoken[i + 1]).toBe(YOI)
   expect(times[i + 1]).toBeLessThan(81_000)
+})
+
+test('gives more time after the first two counts, on each side', async () => {
+  const { session, spoken, times } = setup({
+    category: { ...category, repetitions: 4 },
+    techniques: [technique('A', { direction: 'twoSided' })],
+  })
+  await session.run()
+  const ones = spoken.flatMap((s, i) => (s === 'いち' ? [i] : []))
+  expect(ones).toHaveLength(2)
+  for (const i of ones) expect([0, 1, 2, 3].map((n) => times[i + n + 1] - times[i + n])).toEqual([3000, 2500, 2000, 2000])
+})
+
+test('the pace stretches repetitions, also uncounted ones', async () => {
+  const counted = setup({ category: { ...category, repetitions: 3 }, pace: 2 })
+  await counted.session.run()
+  const i = counted.spoken.indexOf('さん')
+  expect(counted.times[i + 1] - counted.times[i]).toBe(4000)
+
+  const kata = setup({ category: { ...category, repetitions: 1 }, pace: 1.5 })
+  await kata.session.run()
+  const h = kata.spoken.indexOf('はじめ')
+  expect(kata.times[h + 1] - kata.times[h]).toBe(3000)
+})
+
+test('a single repetition on two sides starts with hajime on each side', async () => {
+  const { session, spoken } = setup({ category: { ...category, repetitions: 1 }, techniques: [technique('A', { direction: 'twoSided' })] })
+  await session.run()
+  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'はんたい', 'はじめ', 'やめ'])
 })

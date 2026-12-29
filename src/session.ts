@@ -37,6 +37,8 @@ export interface SessionOptions {
   techniques: Technique[]
   durationMs: number
   repeatProbability: number
+  /** Factor for the time of a repetition: 1 is the minimum time that is set for a technique. */
+  pace?: number
   /** Breathing breaks. They count towards the duration of the session. */
   breaks?: { everyMs: number; lengthMs: number }
   speaker: Speaker
@@ -56,6 +58,7 @@ export const HAJIME = ja('はじめ', 'Hadschime')
 export const YAME = ja('やめ', 'Jame')
 export const MAWATE = ja('まわって', 'Mawatte')
 export const KOTAI = ja('こうたい', 'Kootai')
+export const HANTAI = ja('はんたい', 'Hantai')
 export const YOI = ja('ようい', 'Joi')
 export const AGAIN = ja('もういっかい', 'Moo ikkai')
 export const BREATHE = ja('しんこきゅう', 'Schin kokjuu')
@@ -69,10 +72,14 @@ function numberPhrase(n: number, fast: boolean): Phrase {
 }
 
 const TURN_MS = 1500
+/** Extra time after the first counts, to get into the technique. */
+const LEAD_IN = [1.5, 1.25]
 /** Between "Yame" and "Yoi" for the next technique. */
 const REST_MS = 4000
 /** Between two commands. */
 const SHORT_MS = 1500
+/** A break is only worth it if at least this much time is left for training after it. */
+export const MIN_AFTER_BREAK_MS = 30_000
 const TICK_MS = 50
 /** Below this time per repetition, numbers are spoken in a shorter form. */
 const FAST_BELOW_SECONDS = 1
@@ -193,8 +200,7 @@ export class TrainingSession {
 
   private breakDue(): boolean {
     const { breaks } = this.options
-    // A break makes no sense if no time is left for training after it.
-    return !!breaks && this.elapsedMs() - this.lastBreakMs >= breaks.everyMs && this.remainingMs() > breaks.lengthMs
+    return !!breaks && this.elapsedMs() - this.lastBreakMs >= breaks.everyMs && this.remainingMs() >= breaks.lengthMs + MIN_AFTER_BREAK_MS
   }
 
   /** What comes between two techniques: a short rest, or a breathing break if one is due. */
@@ -246,12 +252,11 @@ export class TrainingSession {
   }
 
   private async performSet(technique: Technique): Promise<void> {
-    await this.say(HAJIME)
     await this.count(technique)
     switch (directionOf(technique, this.options.category)) {
       case 'twoSided':
         this.update({ phase: 'side', side: 2, count: 0 })
-        await this.say(de('Seitenwechsel.'))
+        await this.say(HANTAI)
         await this.wait(this.options.category.pauseSeconds * 1000)
         await this.count(technique)
         break
@@ -273,13 +278,14 @@ export class TrainingSession {
 
   private async count(technique: Technique): Promise<void> {
     const { repetitions } = this.options.category
-    const interval = technique.seconds * 1000
+    const seconds = technique.seconds * (this.options.pace ?? 1)
+    const interval = seconds * 1000
     let end = this.elapsedMs()
     for (let n = 1; n <= repetitions; n++) {
       // Catch up on small delays, so that they do not add up at a fast pace, but never rush after a long one.
-      end = Math.max(end, this.elapsedMs() - interval / 2) + interval
+      end = Math.max(end, this.elapsedMs() - interval / 2) + interval * (repetitions > 1 ? (LEAD_IN[n - 1] ?? 1) : 1)
       this.update({ phase: 'work', count: n })
-      if (repetitions > 1) await this.say(numberPhrase(n, technique.seconds < FAST_BELOW_SECONDS))
+      await this.say(repetitions > 1 ? numberPhrase(n, seconds < FAST_BELOW_SECONDS) : HAJIME)
       await this.wait(end - this.elapsedMs())
     }
   }

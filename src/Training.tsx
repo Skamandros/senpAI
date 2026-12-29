@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, type Catalog, type Category } from './model'
-import { TrainingSession, VOICE_TEST, type LogEntry, type SessionState } from './session'
+import { MIN_AFTER_BREAK_MS, TrainingSession, VOICE_TEST, type LogEntry, type SessionState } from './session'
 import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './speech'
 import { load, store } from './storage'
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60]
+const PACES = [
+  { value: 1, name: 'Prüfungsgeschwindigkeit' },
+  { value: 1.5, name: 'Übungsgeschwindigkeit' },
+  { value: 2, name: 'Lerngeschwindigkeit' },
+]
 /** Minutes between two breathing breaks. 0 means no breaks. */
 const BREAK_INTERVALS = [0, 3, 5, 10, 15, 20]
 const BREAK_SECONDS = [30, 60, 90, 120, 180, 300]
@@ -13,6 +18,7 @@ interface Setup {
   categoryId: string
   beltId: string
   minutes: number
+  pace: number
   breakEvery: number
   breakSeconds: number
   /** Own choice per category. Categories without one use the value from the technique management. */
@@ -25,6 +31,7 @@ function initialSetup(catalog: Catalog): Setup {
     categoryId: (catalog.categories.find((c) => c.id === saved?.categoryId) ?? catalog.categories[0])?.id ?? '',
     beltId: (catalog.belts.find((b) => b.id === saved?.beltId) ?? catalog.belts[0])?.id ?? '',
     minutes: DURATIONS.includes(saved?.minutes ?? 0) ? saved!.minutes! : 15,
+    pace: PACES.find((p) => p.value === saved?.pace)?.value ?? 1,
     breakEvery: BREAK_INTERVALS.includes(saved?.breakEvery ?? -1) ? saved!.breakEvery! : 5,
     breakSeconds: BREAK_SECONDS.includes(saved?.breakSeconds ?? -1) ? saved!.breakSeconds! : 60,
     repeat: saved?.repeat ?? {},
@@ -98,6 +105,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
       techniques,
       durationMs: setup.minutes * 60_000,
       repeatProbability,
+      pace: setup.pace,
       breaks: setup.breakEvery > 0 ? { everyMs: setup.breakEvery * 60_000, lengthMs: setup.breakSeconds * 1000 } : undefined,
       speaker,
       onChange: setState,
@@ -183,6 +191,17 @@ export function Training({ catalog }: { catalog: Catalog }) {
         </div>
       </fieldset>
 
+      <label className="field">
+        <strong>Tempo</strong>
+        <select value={setup.pace} onChange={(e) => change({ pace: Number(e.target.value) })}>
+          {PACES.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.name} ({p.value * 100} %)
+            </option>
+          ))}
+        </select>
+      </label>
+
       <fieldset>
         <legend>Atempause</legend>
         <div className="pair">
@@ -213,7 +232,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
         </div>
         {setup.breakEvery > 0 && (
           <p className="hint">
-            {setup.minutes * 60 > setup.breakEvery * 60 + setup.breakSeconds
+            {setup.minutes * 60 > setup.breakEvery * 60 + setup.breakSeconds + MIN_AFTER_BREAK_MS / 1000
               ? 'Die Pausen zählen zur Dauer des Trainings.'
               : 'Dieses Training ist zu kurz für eine Pause.'}
           </p>
@@ -290,7 +309,7 @@ function Running({ session, state, category }: { session: TrainingSession; state
   else if (phase === 'break') big = breakRemaining > 0 ? formatTime(breakRemaining) : 'Yame'
   else if (phase === 'mawate') big = 'Mawate'
   else if (phase === 'kotai') big = 'Kotai'
-  else if (phase === 'side') big = 'Seitenwechsel'
+  else if (phase === 'side') big = 'Hantai'
   else if (phase === 'work') big = category.repetitions > 1 ? String(count) : 'Hajime'
 
   let title = technique?.name
