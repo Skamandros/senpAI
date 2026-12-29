@@ -85,7 +85,7 @@
       "id": "kata",
       "name": "Kata",
       "repetitions": 1,
-      "repeatProbability": 0.2,
+      "repeatProbability": 0.8,
       "pauseSeconds": 5
     },
     {
@@ -94,6 +94,14 @@
       "repetitions": 10,
       "repeatProbability": 0.3,
       "pauseSeconds": 3
+    },
+    {
+      "id": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "name": "Ippon Kumite",
+      "repetitions": 10,
+      "repeatProbability": 0.3,
+      "pauseSeconds": 5,
+      "defaultDirection": "twoSided"
     }
   ],
   "techniques": [
@@ -886,6 +894,69 @@
       "name": "Naname Chudan Uke, Renzoku Tsuki Geri",
       "categoryId": "zenshin-kotai",
       "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 6
+    },
+    {
+      "id": "e2a58437-91a6-4cc3-8dfa-ce648fa3c521",
+      "name": "Jodan Uke",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "8kyu",
+      "seconds": 5
+    },
+    {
+      "id": "018fdd1e-d20d-4355-94da-bd0e7be82e66",
+      "name": "Chudan Uke",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "8kyu",
+      "seconds": 5
+    },
+    {
+      "id": "8dd86201-fd43-4b76-bcdb-086a9647533b",
+      "name": "Gedan Barai",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "8kyu",
+      "seconds": 5
+    },
+    {
+      "id": "e4377933-bb37-4b98-a868-e21c0eecd24f",
+      "name": "Chudan Soto Uke",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "8kyu",
+      "seconds": 5
+    },
+    {
+      "id": "4d7f6617-4f86-44ea-b673-b1632d7df935",
+      "name": "Jodan Uke, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "7kyu",
+      "seconds": 5
+    },
+    {
+      "id": "08dde69b-c670-4039-be60-0c1390327d06",
+      "name": "Chudan Uke, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "7kyu",
+      "seconds": 5
+    },
+    {
+      "id": "38d85df4-5334-41cd-8c6f-47eb033be60c",
+      "name": "Gedan Barai, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "7kyu",
+      "seconds": 5
+    },
+    {
+      "id": "65cac765-464c-4f4e-a4bb-460e9a1abaf7",
+      "name": "Chudan Soto Uke, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "648cf2f2-1b3e-48b8-9ebd-ef2093691041",
+      "name": "Nagashi Uke, Hirate Uchi, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "7kyu",
       "seconds": 6
     }
   ]
