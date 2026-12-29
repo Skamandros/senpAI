@@ -99,27 +99,17 @@
   "techniques": [
     {
       "id": "kihon-1",
-      "name": "Choku Zuki",
-      "spoken": "ちょくづき",
+      "name": "Shomen Tsuki",
       "categoryId": "kihon",
       "beltId": "9kyu",
-      "seconds": 1.5
+      "seconds": 0.5
     },
     {
       "id": "kihon-2",
-      "name": "Age Uke",
-      "spoken": "あげうけ",
+      "name": "Gedan Tsuki",
       "categoryId": "kihon",
-      "beltId": "9kyu",
-      "seconds": 2
-    },
-    {
-      "id": "kihon-3",
-      "name": "Soto Uke",
-      "spoken": "そとうけ",
-      "categoryId": "kihon",
-      "beltId": "9kyu",
-      "seconds": 2
+      "beltId": "8kyu",
+      "seconds": 0.5
     },
     {
       "id": "kihon-4",
@@ -127,14 +117,14 @@
       "spoken": "げだんばらい",
       "categoryId": "kihon",
       "beltId": "9kyu",
-      "seconds": 2
+      "seconds": 1
     },
     {
       "id": "kihon-5",
       "name": "Mae Geri",
       "spoken": "まえげり",
       "categoryId": "kihon",
-      "beltId": "9kyu",
+      "beltId": "8kyu",
       "seconds": 2.5,
       "direction": "twoSided"
     },
@@ -143,7 +133,7 @@
       "name": "Uchi Uke",
       "spoken": "うちうけ",
       "categoryId": "kihon",
-      "beltId": "8kyu",
+      "beltId": "9kyu",
       "seconds": 2
     },
     {
@@ -151,7 +141,7 @@
       "name": "Gyaku Zuki",
       "spoken": "ぎゃくづき",
       "categoryId": "kihon",
-      "beltId": "8kyu",
+      "beltId": "7kyu",
       "seconds": 2,
       "direction": "twoSided"
     },
@@ -160,16 +150,16 @@
       "name": "Shuto Uke",
       "spoken": "しゅとううけ",
       "categoryId": "kihon",
-      "beltId": "7kyu",
-      "seconds": 2.5
+      "beltId": "5kyu",
+      "seconds": 1.5
     },
     {
       "id": "kihon-9",
-      "name": "Yoko Geri Keage",
+      "name": "Yoko Geri, Keage",
       "spoken": "よこげりけあげ",
       "categoryId": "kihon",
-      "beltId": "7kyu",
-      "seconds": 3,
+      "beltId": "6kyu",
+      "seconds": 1.5,
       "direction": "twoSided"
     },
     {
@@ -177,17 +167,16 @@
       "name": "Mawashi Geri",
       "spoken": "まわしげり",
       "categoryId": "kihon",
-      "beltId": "6kyu",
-      "seconds": 3,
-      "direction": "twoSided"
+      "beltId": "5kyu",
+      "seconds": 1.5
     },
     {
       "id": "kihon-11",
       "name": "Ushiro Geri",
       "spoken": "うしろげり",
       "categoryId": "kihon",
-      "beltId": "5kyu",
-      "seconds": 3.5,
+      "beltId": "4kyu",
+      "seconds": 1.5,
       "direction": "twoSided"
     },
     {
@@ -441,6 +430,179 @@
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
       "seconds": 0.5
+    },
+    {
+      "id": "ca43f082-6d5f-4bde-afdc-4b3738c7b57e",
+      "name": "Renzoku Chudan Tsuki",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 1.5,
+      "direction": "twoSided"
+    },
+    {
+      "id": "e771b6fc-e1c7-4399-8635-2c01d29e7c70",
+      "name": "Shuto Uchi",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 1
+    },
+    {
+      "id": "5e2a6c41-cefc-4bae-b25c-b8d309bcf2dd",
+      "name": "Yoko Uraken",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 1
+    },
+    {
+      "id": "5e7b1ae2-3e06-49dd-a7fa-f9cf19cf0d3e",
+      "name": "Hasami Uchi",
+      "categoryId": "kihon",
+      "beltId": "5kyu",
+      "seconds": 1
+    },
+    {
+      "id": "ece7fea4-5411-4bdb-ac09-347c1e94d4de",
+      "name": "Yonkai Uchi",
+      "categoryId": "kihon",
+      "beltId": "4kyu",
+      "seconds": 3
+    },
+    {
+      "id": "201761bc-57ca-41e6-b0ed-2dd5ef433ea2",
+      "name": "Yoko Tsuki",
+      "categoryId": "kihon",
+      "beltId": "3kyu",
+      "seconds": 1
+    },
+    {
+      "id": "ae9e4c0d-dd1b-4a0f-8fa1-6e2795c179d9",
+      "name": "Ushiro Tsuki",
+      "categoryId": "kihon",
+      "beltId": "3kyu",
+      "seconds": 1
+    },
+    {
+      "id": "63fbf9f0-b5bd-425b-b0b1-b7af2153b5e3",
+      "name": "Sonoba Tsuki",
+      "categoryId": "kihon",
+      "beltId": "3kyu",
+      "seconds": 1
+    },
+    {
+      "id": "7f9220a7-c101-4425-819d-0495ee21906f",
+      "name": "Nagashi Uke, Chudan Tsuki",
+      "categoryId": "kihon",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 1
+    },
+    {
+      "id": "5e992ca5-2870-4403-bbe4-839ad5c4957f",
+      "name": "Jodan Uke",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 0.5
+    },
+    {
+      "id": "30f46358-11da-44df-bfd4-b377924573cc",
+      "name": "Chudan Ochi Otoshi",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 1
+    },
+    {
+      "id": "c4223e37-7c22-46b8-85e3-31010f8afb7c",
+      "name": "Chudan Uke",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 1
+    },
+    {
+      "id": "f8142d57-8ca8-46d1-a2b0-888a1429641d",
+      "name": "Gedan Barai, Gyaku Tsuki (Zenkutsu Dachi)",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 1.5,
+      "direction": "twoSided"
+    },
+    {
+      "id": "806fbf6a-22fa-4c39-9186-7a87e6e91cd0",
+      "name": "Gedan Barai, Chudan Tsuki",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 1.5,
+      "direction": "twoSided"
+    },
+    {
+      "id": "f19ebb8b-3902-46ca-9352-e5e488e0cda1",
+      "name": "Ashi Barai",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 1
+    },
+    {
+      "id": "90a544da-e545-4e1d-ba2d-6b33d11e8de3",
+      "name": "Shuto Uke (Hikite)",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 1
+    },
+    {
+      "id": "a672f862-97fc-4507-8534-79134dac5f72",
+      "name": "Ashi Uke",
+      "categoryId": "kihon",
+      "beltId": "6kyu",
+      "seconds": 2
+    },
+    {
+      "id": "48789edc-7729-468d-b8bb-be7076a385ae",
+      "name": "Ashi Sukui",
+      "categoryId": "kihon",
+      "beltId": "5kyu",
+      "seconds": 1
+    },
+    {
+      "id": "09db589b-e127-4337-bd94-3507de72384a",
+      "name": "Uke 'Ko-geki",
+      "categoryId": "kihon",
+      "beltId": "3kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "422a9178-eee5-4470-bc27-89e90aa882e0",
+      "name": "Shuto Uke, Mae Geri",
+      "categoryId": "kihon",
+      "beltId": "3kyu",
+      "seconds": 2
+    },
+    {
+      "id": "1be6521b-8424-4dec-9cb7-c52ae468c24d",
+      "name": "Ossae Uke, Ura Nukite",
+      "categoryId": "kihon",
+      "beltId": "3kyu",
+      "seconds": 1
+    },
+    {
+      "id": "bb4017ee-69f4-49a8-9f76-c6fc69a76f52",
+      "name": "Mae Geri (Musubi Dachi)",
+      "categoryId": "kihon",
+      "beltId": "9kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "6d09b7a4-550b-4fe9-aa53-42e8df603412",
+      "name": "Yoko Geri, Kekomi",
+      "categoryId": "kihon",
+      "beltId": "8kyu",
+      "seconds": 1.5,
+      "direction": "twoSided"
+    },
+    {
+      "id": "3006cc98-00be-44f6-a45d-6693a88aa6d7",
+      "name": "Renzoku Tsuki Geri",
+      "categoryId": "kihon",
+      "beltId": "6kyu",
+      "seconds": 3,
+      "direction": "twoSided"
     }
   ]
 }
