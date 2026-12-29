@@ -1,6 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
-import { beltBackground, catalogProblems, MAX_REPEAT, SECOND_STEPS, type Belt, type Catalog, type Category, type Technique } from './model'
+import {
+  beltBackground,
+  catalogProblems,
+  directionOf,
+  DIRECTIONS,
+  MAX_REPEAT,
+  SECOND_STEPS,
+  upgradeCatalog,
+  type Belt,
+  type Catalog,
+  type Category,
+  type Direction,
+  type Technique,
+} from './model'
 import { techniquePhrase } from './session'
 import { appSpeaker as speaker } from './speech'
 import { load, store } from './storage'
@@ -93,7 +106,10 @@ interface EditorProps {
 function Editor({ stored, token, onStored, onLogout }: EditorProps) {
   // An unpublished draft survives closing the browser. It keeps the version it was based on, so publishing
   // it over newer changes fails instead of overwriting them.
-  const [draft, setDraftState] = useState<StoredCatalog | undefined>(() => load<StoredCatalog>('draft'))
+  const [draft, setDraftState] = useState<StoredCatalog | undefined>(() => {
+    const saved = load<StoredCatalog>('draft')
+    return saved && { ...saved, catalog: upgradeCatalog(saved.catalog) as Catalog }
+  })
   const [tab, setTab] = useState<'techniques' | 'categories' | 'belts'>('techniques')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ error: boolean; text: string }>()
@@ -230,8 +246,6 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
       categoryId,
       beltId: catalog.belts[0].id,
       seconds: 2,
-      twoSided: false,
-      mawate: false,
     }
     onChange([...catalog.techniques, technique])
     setOpenId(technique.id)
@@ -257,13 +271,14 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
         {shown.map((t) => {
           const belt = catalog.belts.find((b) => b.id === t.beltId)
           const open = t.id === openId
+          const direction = directionOf(t, catalog.categories.find((c) => c.id === t.categoryId))
           return (
             <li key={t.id}>
               <button className="row" aria-expanded={open} onClick={() => setOpenId(open ? undefined : t.id)}>
                 <span className="swatch" style={{ background: belt && beltBackground(belt) }} />
                 <strong>{t.name || 'Ohne Namen'}</strong>
                 <span className="meta">
-                  {[belt?.name, formatSeconds(t.seconds), t.twoSided && 'zwei Seiten', t.mawate && 'Mawate'].filter(Boolean).join(' · ')}
+                  {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction]].filter(Boolean).join(' · ')}
                 </span>
               </button>
               {open && (
@@ -351,18 +366,48 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
           onChange={(e) => onChange({ seconds: SECOND_STEPS[Number(e.target.value)] })}
         />
       </label>
-      <label className="check">
-        <input type="checkbox" checked={t.twoSided} onChange={(e) => onChange({ twoSided: e.target.checked })} />
-        Zwei Seiten: volle Anzahl links und rechts
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={t.mawate} onChange={(e) => onChange({ mawate: e.target.checked })} />
-        Mawate: wenden und volle Anzahl zurück
-      </label>
+      <DirectionField
+        label="Seiten und Richtung"
+        value={t.direction}
+        inherited={directionOf({ ...t, direction: undefined }, catalog.categories.find((c) => c.id === t.categoryId))}
+        onChange={(direction) => onChange({ direction })}
+      />
       <button className="danger" onClick={onDelete}>
         Technik löschen
       </button>
     </div>
+  )
+}
+
+const DIRECTION_HINTS: Record<Direction, string> = {
+  none: 'Volle Anzahl einmal.',
+  twoSided: 'Volle Anzahl links und rechts.',
+  mawate: 'Volle Anzahl vorwärts, wenden, volle Anzahl zurück.',
+  zenshinKotai: 'Volle Anzahl vorwärts, dann volle Anzahl rückwärts, ohne zu wenden.',
+}
+
+interface DirectionFieldProps {
+  label: string
+  value: Direction | undefined
+  /** Default of the category. If given, it can be chosen as well, and then the value is undefined. */
+  inherited?: Direction
+  onChange: (direction: Direction | undefined) => void
+}
+
+function DirectionField({ label, value, inherited, onChange }: DirectionFieldProps) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <select value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as Direction | undefined)}>
+        {inherited && <option value="">Wie Kategorie ({DIRECTIONS[inherited]})</option>}
+        {Object.entries(DIRECTIONS).map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <small className="hint">{DIRECTION_HINTS[value ?? inherited ?? 'none']}</small>
+    </label>
   )
 }
 
@@ -428,6 +473,11 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                   onChange={(e) => change({ repeatProbability: Number(e.target.value) / 100 })}
                 />
               </label>
+              <DirectionField
+                label="Standard für Seiten und Richtung"
+                value={c.defaultDirection ?? 'none'}
+                onChange={(defaultDirection) => change({ defaultDirection })}
+              />
               <button className="danger" disabled={used} onClick={() => onChange(categories.filter((x) => x.id !== c.id))}>
                 {used ? 'Löschen erst ohne Techniken möglich' : 'Kategorie löschen'}
               </button>

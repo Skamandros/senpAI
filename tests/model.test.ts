@@ -3,7 +3,7 @@ import data from '../public/data/techniques.json'
 import { decodeBase64, encodeBase64 } from '../src/github'
 import { japanesePhrases } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
-import { beltBackground, catalogProblems, eligibleTechniques, type Catalog } from '../src/model'
+import { beltBackground, catalogProblems, upgradeCatalog, eligibleTechniques, type Catalog } from '../src/model'
 
 const catalog: Catalog = data as Catalog
 
@@ -53,4 +53,21 @@ test('all numbers, commands and techniques get a recording', () => {
   const phrases = japanesePhrases(catalog)
   expect(phrases).toEqual(expect.arrayContaining(['いち', 'じゅう', 'はじめ', 'やめ', 'まわって', 'まえげり']))
   expect(new Set(phrases).size).toBe(phrases.length)
+})
+
+test('upgrades techniques with the former checkboxes', () => {
+  const old = (part: object) => ({ id: 'x', name: 'X', categoryId: 'kihon', beltId: '9kyu', seconds: 0.5, twoSided: false, mawate: false, ...part })
+  const upgraded = upgradeCatalog({
+    ...catalog,
+    techniques: [old({ id: 'a' }), old({ id: 'b', twoSided: true }), old({ id: 'c', mawate: true })],
+  }) as Catalog
+  expect(upgraded.techniques.map((t) => t.direction)).toEqual([undefined, 'twoSided', 'mawate'])
+  expect(upgraded.techniques[0]).not.toHaveProperty('mawate')
+  expect(catalogProblems(upgraded)).toEqual([])
+  expect(upgradeCatalog(catalog)).toEqual(catalog)
+})
+
+test('rejects an unknown direction', () => {
+  const [first, ...rest] = catalog.techniques
+  expect(catalogProblems({ ...catalog, techniques: [{ ...first, direction: 'x' as never }, ...rest] })).toHaveLength(1)
 })

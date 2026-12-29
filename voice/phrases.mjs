@@ -1,6 +1,8 @@
-// Prints every Japanese text that needs a recording, as a JSON list.
+// Prints the Japanese texts that need a recording as JSON.
 import { readFileSync } from 'node:fs'
 import { runnerImport } from 'vite'
 
-const { module } = await runnerImport('./src/phrases.ts', { logLevel: 'error', configFile: false })
-console.log(JSON.stringify(module.japanesePhrases(JSON.parse(readFileSync('public/data/techniques.json', 'utf8')))))
+const load = async (file) => (await runnerImport(file, { logLevel: 'error', configFile: false })).module
+const { recordingList } = await load('./src/phrases.ts')
+const { upgradeCatalog } = await load('./src/model.ts')
+console.log(JSON.stringify(recordingList(upgradeCatalog(JSON.parse(readFileSync('public/data/techniques.json', 'utf8'))))))

@@ -38,6 +38,7 @@ class DeviceSpeaker implements Speaker {
     return new Promise((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text)
       utterance.lang = lang === 'ja' ? 'ja-JP' : 'de-DE'
+      if (phrase.lang === 'ja' && phrase.fast) utterance.rate = 1.5
       const voice = findVoice(lang)
       if (voice) utterance.voice = voice
       // The end event is not reliable everywhere, and a session must never hang on it.
@@ -61,6 +62,9 @@ class DeviceSpeaker implements Speaker {
     current?.finish()
   }
 }
+
+/** Marks the short form of a number in the index of the recordings, see voice/generate.py. */
+const FAST = '#fast'
 
 // A very short silent WAV file.
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
@@ -110,7 +114,10 @@ class AppSpeaker implements Speaker {
   }
 
   async speak(phrase: Phrase): Promise<void> {
-    const url = phrase.lang === 'ja' ? this.recordings.get(phrase.text) : undefined
+    const url =
+      phrase.lang === 'ja'
+        ? ((phrase.fast && this.recordings.get(phrase.text + FAST)) || this.recordings.get(phrase.text))
+        : undefined
     if (!url || !(await this.play(url))) await this.device.speak(phrase)
   }
 

@@ -4,7 +4,7 @@ import { TrainingSession, type Phrase, type SessionOptions } from '../src/sessio
 
 const category: Category = { id: 'c', name: 'C', repetitions: 2, repeatProbability: 0, pauseSeconds: 3 }
 const technique = (id: string, part: Partial<Technique> = {}): Technique => ({
-  id, name: id, spoken: id, categoryId: 'c', beltId: 'b', seconds: 2, twoSided: false, mawate: false, ...part,
+  id, name: id, spoken: id, categoryId: 'c', beltId: 'b', seconds: 2, ...part,
 })
 
 /** Runs on simulated time. `at` calls an action once that much time has passed. */
@@ -55,15 +55,37 @@ test('a repetition is never shorter than its spoken number', async () => {
 })
 
 test('two sides get the full count each', async () => {
-  const { session, spoken } = setup({ techniques: [technique('A', { twoSided: true })] })
+  const { session, spoken } = setup({ techniques: [technique('A', { direction: 'twoSided' })] })
   await session.run()
   expect(spoken.slice(2, -1)).toEqual(['はじめ', 'いち', 'に', 'Seitenwechsel.', 'いち', 'に', 'やめ'])
 })
 
 test('mawate gets the full count in both directions', async () => {
-  const { session, spoken } = setup({ techniques: [technique('A', { mawate: true })] })
+  const { session, spoken } = setup({ techniques: [technique('A', { direction: 'mawate' })] })
   await session.run()
   expect(spoken.slice(2, -1)).toEqual(['はじめ', 'いち', 'に', 'まわって', 'いち', 'に', 'やめ'])
+})
+
+test('zenshin kotai counts forwards and backwards', async () => {
+  const { session, spoken } = setup({ techniques: [technique('A', { direction: 'zenshinKotai' })] })
+  await session.run()
+  expect(spoken.slice(2, -1)).toEqual(['はじめ', 'いち', 'に', 'こうたい', 'いち', 'に', 'やめ'])
+})
+
+test('the category gives the default direction, and a technique can override it', async () => {
+  const withDefault: Category = { ...category, defaultDirection: 'zenshinKotai' }
+  const inherits = setup({ category: withDefault })
+  await inherits.session.run()
+  expect(inherits.spoken).toContain('こうたい')
+  const overrides = setup({ category: withDefault, techniques: [technique('A', { direction: 'none' })] })
+  await overrides.session.run()
+  expect(overrides.spoken).not.toContain('こうたい')
+})
+
+test('small speech delays do not add up at a fast pace', async () => {
+  const { session, times } = setup({ category: { ...category, repetitions: 10 }, techniques: [technique('A', { seconds: 0.55 })] })
+  await session.run()
+  expect(times[12] - times[3]).toBeCloseTo(9 * 550, -2)
 })
 
 test('a single repetition is not counted aloud', async () => {
