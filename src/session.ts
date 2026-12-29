@@ -1,7 +1,7 @@
 import { japaneseNumber, romajiToKana } from './japanese'
-import type { Category, Technique } from './model'
+import { directionOf, type Category, type Technique } from './model'
 
-export type Phrase = { lang: 'de'; text: string } | { lang: 'ja'; text: string; fallback: string }
+export type Phrase = { lang: 'de'; text: string } | { lang: 'ja'; text: string; fallback: string; fast?: boolean }
 
 export interface Speaker {
   /** Resolves when the phrase was spoken or cancelled. */
@@ -14,7 +14,7 @@ export interface Clock {
   sleep(ms: number): Promise<void>
 }
 
-export type Phase = 'start' | 'ready' | 'work' | 'mawate' | 'side' | 'done'
+export type Phase = 'start' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'done'
 
 export interface SessionState {
   phase: Phase
@@ -53,13 +53,20 @@ export function techniquePhrase(t: Technique): Phrase {
 export const HAJIME = ja('はじめ', 'Hadschime')
 export const YAME = ja('やめ', 'Jame')
 export const MAWATE = ja('まわって', 'Mawatte')
+export const KOTAI = ja('こうたい', 'Kootai')
 /** For testing the voice before a session. */
 export const VOICE_TEST = ja('いち、に、さん', 'Itschi, Ni, Sann')
 // What a German voice should read when the device has no Japanese voice.
 const NUMBER_FALLBACK = ['Itschi', 'Ni', 'Sann', 'Schi', 'Go', 'Rokku', 'Schitschi', 'Hatschi', 'Ku', 'Dschu']
 
+function numberPhrase(n: number, fast: boolean): Phrase {
+  return { lang: 'ja', text: japaneseNumber(n), fallback: NUMBER_FALLBACK[n - 1] ?? String(n), fast }
+}
+
 const TURN_MS = 1500
 const TICK_MS = 50
+/** Below this time per repetition, numbers are spoken in a shorter form. */
+const FAST_BELOW_SECONDS = 1
 
 const browserClock: Clock = {
   now: () => performance.now(),
@@ -183,29 +190,39 @@ export class TrainingSession {
 
   private async performSet(technique: Technique): Promise<void> {
     await this.say(HAJIME)
-    for (const side of technique.twoSided ? ([1, 2] as const) : ([1] as const)) {
-      if (side === 2) {
-        this.update({ phase: 'side', side, count: 0 })
+    await this.count(technique)
+    switch (directionOf(technique, this.options.category)) {
+      case 'twoSided':
+        this.update({ phase: 'side', side: 2, count: 0 })
         await this.say(de('Seitenwechsel.'))
         await this.wait(this.options.category.pauseSeconds * 1000)
-      }
-      await this.count(technique)
-      if (technique.mawate) {
+        await this.count(technique)
+        break
+      case 'mawate':
         this.update({ phase: 'mawate', count: 0 })
         await this.say(MAWATE)
         await this.wait(TURN_MS)
         await this.count(technique)
-      }
+        break
+      case 'zenshinKotai':
+        this.update({ phase: 'kotai', count: 0 })
+        await this.say(KOTAI)
+        await this.wait(TURN_MS)
+        await this.count(technique)
+        break
     }
     await this.say(YAME)
   }
 
   private async count(technique: Technique): Promise<void> {
     const { repetitions } = this.options.category
+    const interval = technique.seconds * 1000
+    let end = this.elapsedMs()
     for (let n = 1; n <= repetitions; n++) {
-      const end = this.elapsedMs() + technique.seconds * 1000
+      // Catch up on small delays, so that they do not add up at a fast pace, but never rush after a long one.
+      end = Math.max(end, this.elapsedMs() - interval / 2) + interval
       this.update({ phase: 'work', count: n })
-      if (repetitions > 1) await this.say(ja(japaneseNumber(n), NUMBER_FALLBACK[n - 1] ?? String(n)))
+      if (repetitions > 1) await this.say(numberPhrase(n, technique.seconds < FAST_BELOW_SECONDS))
       await this.wait(end - this.elapsedMs())
     }
   }

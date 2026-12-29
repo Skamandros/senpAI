@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { beltBackground, eligibleTechniques, MAX_REPEAT, type Catalog } from './model'
+import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, type Catalog, type Category } from './model'
 import { TrainingSession, VOICE_TEST, type LogEntry, type SessionState } from './session'
 import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './speech'
 import { load, store } from './storage'
@@ -100,7 +100,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
     void next.run().then(() => setLog(next.log))
   }
 
-  if (running) return <Running session={session.current!} state={state} repetitions={category.repetitions} />
+  if (running) return <Running session={session.current!} state={state} category={category} />
 
   if (log) {
     return (
@@ -228,7 +228,7 @@ function VoiceTest() {
   )
 }
 
-function Running({ session, state, repetitions }: { session: TrainingSession; state: SessionState; repetitions: number }) {
+function Running({ session, state, category }: { session: TrainingSession; state: SessionState; category: Category }) {
   const [remaining, setRemaining] = useState(() => session.remainingMs())
   useEffect(() => {
     const timer = setInterval(() => setRemaining(session.remainingMs()), 250)
@@ -240,8 +240,9 @@ function Running({ session, state, repetitions }: { session: TrainingSession; st
   if (paused) big = 'Pause'
   else if (phase === 'ready') big = 'Bereit'
   else if (phase === 'mawate') big = 'Mawate'
+  else if (phase === 'kotai') big = 'Kotai'
   else if (phase === 'side') big = 'Seitenwechsel'
-  else if (phase === 'work') big = repetitions > 1 ? String(count) : 'Hajime'
+  else if (phase === 'work') big = category.repetitions > 1 ? String(count) : 'Hajime'
 
   return (
     <main className="running">
@@ -250,7 +251,7 @@ function Running({ session, state, repetitions }: { session: TrainingSession; st
         <h1>{technique?.name ?? 'Das Training beginnt'}</h1>
         <p className={/^\d+$/.test(big) ? 'count' : 'cue'}>{big}</p>
         <p className="detail">
-          {technique && [`Satz ${set}`, technique.twoSided && `Seite ${side} von 2`].filter(Boolean).join(' · ')}
+          {technique && [`Satz ${set}`, directionOf(technique, category) === 'twoSided' && `Seite ${side} von 2`].filter(Boolean).join(' · ')}
         </p>
       </div>
       <div className="controls">

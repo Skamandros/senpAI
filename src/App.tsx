@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Admin } from './Admin'
-import { catalogProblems, type Catalog } from './model'
+import { catalogProblems, upgradeCatalog, type Catalog } from './model'
 import { Training } from './Training'
 
 function useHash(): string {
@@ -27,9 +27,10 @@ function TrainingPage() {
     setFailed(false)
     fetch('./data/techniques.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data) => {
+      .then((json) => {
+        const data = upgradeCatalog(json)
         if (catalogProblems(data).length > 0) throw new Error('Invalid catalog')
-        if (active) setCatalog(data)
+        if (active) setCatalog(data as Catalog)
       })
       .catch(() => active && setFailed(true))
     return () => {

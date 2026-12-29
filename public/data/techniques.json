@@ -66,7 +66,8 @@
       "name": "Zenshin Kotai",
       "repetitions": 4,
       "repeatProbability": 0.3,
-      "pauseSeconds": 4
+      "pauseSeconds": 4,
+      "defaultDirection": "zenshinKotai"
     },
     {
       "id": "kumite-waza",
@@ -97,9 +98,7 @@
       "spoken": "ちょくづき",
       "categoryId": "kihon",
       "beltId": "9kyu",
-      "seconds": 1.5,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 1.5
     },
     {
       "id": "kihon-2",
@@ -107,9 +106,7 @@
       "spoken": "あげうけ",
       "categoryId": "kihon",
       "beltId": "9kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 2
     },
     {
       "id": "kihon-3",
@@ -117,9 +114,7 @@
       "spoken": "そとうけ",
       "categoryId": "kihon",
       "beltId": "9kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 2
     },
     {
       "id": "kihon-4",
@@ -127,9 +122,7 @@
       "spoken": "げだんばらい",
       "categoryId": "kihon",
       "beltId": "9kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 2
     },
     {
       "id": "kihon-5",
@@ -138,8 +131,7 @@
       "categoryId": "kihon",
       "beltId": "9kyu",
       "seconds": 2.5,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kihon-6",
@@ -147,9 +139,7 @@
       "spoken": "うちうけ",
       "categoryId": "kihon",
       "beltId": "8kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 2
     },
     {
       "id": "kihon-7",
@@ -158,8 +148,7 @@
       "categoryId": "kihon",
       "beltId": "8kyu",
       "seconds": 2,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kihon-8",
@@ -167,9 +156,7 @@
       "spoken": "しゅとううけ",
       "categoryId": "kihon",
       "beltId": "7kyu",
-      "seconds": 2.5,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 2.5
     },
     {
       "id": "kihon-9",
@@ -178,8 +165,7 @@
       "categoryId": "kihon",
       "beltId": "7kyu",
       "seconds": 3,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kihon-10",
@@ -188,8 +174,7 @@
       "categoryId": "kihon",
       "beltId": "6kyu",
       "seconds": 3,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kihon-11",
@@ -198,8 +183,7 @@
       "categoryId": "kihon",
       "beltId": "5kyu",
       "seconds": 3.5,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "zenshin-kotai-1",
@@ -207,9 +191,7 @@
       "spoken": "おいづき",
       "categoryId": "zenshin-kotai",
       "beltId": "9kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": true
+      "seconds": 2
     },
     {
       "id": "zenshin-kotai-2",
@@ -217,9 +199,7 @@
       "spoken": "あげうけ",
       "categoryId": "zenshin-kotai",
       "beltId": "9kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": true
+      "seconds": 2
     },
     {
       "id": "zenshin-kotai-3",
@@ -227,9 +207,7 @@
       "spoken": "まえげり",
       "categoryId": "zenshin-kotai",
       "beltId": "8kyu",
-      "seconds": 2.5,
-      "twoSided": false,
-      "mawate": true
+      "seconds": 2.5
     },
     {
       "id": "zenshin-kotai-4",
@@ -237,9 +215,7 @@
       "spoken": "そとうけ、ぎゃくづき",
       "categoryId": "zenshin-kotai",
       "beltId": "8kyu",
-      "seconds": 3,
-      "twoSided": false,
-      "mawate": true
+      "seconds": 3
     },
     {
       "id": "zenshin-kotai-5",
@@ -247,9 +223,7 @@
       "spoken": "しゅとううけ",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2.5,
-      "twoSided": false,
-      "mawate": true
+      "seconds": 2.5
     },
     {
       "id": "zenshin-kotai-6",
@@ -257,9 +231,7 @@
       "spoken": "まわしげり",
       "categoryId": "zenshin-kotai",
       "beltId": "6kyu",
-      "seconds": 3,
-      "twoSided": false,
-      "mawate": true
+      "seconds": 3
     },
     {
       "id": "kumite-waza-1",
@@ -268,8 +240,7 @@
       "categoryId": "kumite-waza",
       "beltId": "8kyu",
       "seconds": 2,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kumite-waza-2",
@@ -278,8 +249,7 @@
       "categoryId": "kumite-waza",
       "beltId": "8kyu",
       "seconds": 2,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kumite-waza-3",
@@ -288,8 +258,7 @@
       "categoryId": "kumite-waza",
       "beltId": "7kyu",
       "seconds": 3,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kumite-waza-4",
@@ -298,8 +267,7 @@
       "categoryId": "kumite-waza",
       "beltId": "6kyu",
       "seconds": 2.5,
-      "twoSided": true,
-      "mawate": false
+      "direction": "twoSided"
     },
     {
       "id": "kata-1",
@@ -307,9 +275,7 @@
       "spoken": "へいあんしょだん",
       "categoryId": "kata",
       "beltId": "8kyu",
-      "seconds": 40,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 40
     },
     {
       "id": "kata-2",
@@ -317,9 +283,7 @@
       "spoken": "へいあんにだん",
       "categoryId": "kata",
       "beltId": "7kyu",
-      "seconds": 40,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 40
     },
     {
       "id": "kata-3",
@@ -327,9 +291,7 @@
       "spoken": "へいあんさんだん",
       "categoryId": "kata",
       "beltId": "6kyu",
-      "seconds": 40,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 40
     },
     {
       "id": "kata-4",
@@ -337,9 +299,7 @@
       "spoken": "へいあんよんだん",
       "categoryId": "kata",
       "beltId": "5kyu",
-      "seconds": 50,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 50
     },
     {
       "id": "kata-5",
@@ -347,9 +307,7 @@
       "spoken": "へいあんごだん",
       "categoryId": "kata",
       "beltId": "4kyu",
-      "seconds": 50,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 50
     },
     {
       "id": "kata-6",
@@ -357,72 +315,56 @@
       "spoken": "てっきしょだん",
       "categoryId": "kata",
       "beltId": "3kyu",
-      "seconds": 50,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 50
     },
     {
       "id": "f90e5a2c-4693-4ac5-b9fc-5829a2aa9d93",
       "name": "Kata No Hogushi",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 10,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 10
     },
     {
       "id": "0b7d4c79-d6e4-469c-9175-fce40967560e",
       "name": "Koshi No Kaiten",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 1,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 1
     },
     {
       "id": "d5391773-0b59-43c1-86ac-120414428e0c",
       "name": "Kushin No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 10,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 10
     },
     {
       "id": "add277dc-7e36-4ef0-aadd-0bd2d905d964",
       "name": "Hiza No Kaiten",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 5,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 5
     },
     {
       "id": "5f361e67-1576-416c-b9fe-c30e893faed2",
       "name": "Koshi No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 2,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 2
     },
     {
       "id": "d2c60775-41ca-4d94-87c5-d51ab28000a4",
       "name": "Yubi Sake No Ude Tate Fuse",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 5,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 5
     },
     {
       "id": "76cef391-14ec-45e9-9d07-dee1506ece48",
       "name": "Kobushi No Ude Tate Fuse",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 1,
-      "twoSided": false,
-      "mawate": false
+      "seconds": 1
     }
   ]
 }

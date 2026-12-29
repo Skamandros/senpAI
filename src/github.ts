@@ -1,4 +1,4 @@
-import type { Catalog } from './model'
+import { upgradeCatalog, type Catalog } from './model'
 
 export const REPOSITORY: string = import.meta.env.VITE_REPOSITORY || 'Skamandros/senpAI'
 const BRANCH = 'main'
@@ -56,7 +56,7 @@ export function decodeBase64(base64: string): string {
 /** Reads from GitHub instead of the website, which lags behind by the time of a deployment. */
 export async function loadFromGitHub(token: string): Promise<StoredCatalog> {
   const file = await request(token, `${FILE}?ref=${BRANCH}`)
-  return { sha: file.sha, catalog: JSON.parse(decodeBase64(file.content)) }
+  return { sha: file.sha, catalog: upgradeCatalog(JSON.parse(decodeBase64(file.content))) as Catalog }
 }
 
 /** Commits the catalog, which triggers a deployment. Returns the new version of the file. */

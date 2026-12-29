@@ -7,6 +7,15 @@ export interface Belt {
   color2?: string
 }
 
+/** What follows after the full count. A technique has only one of these. */
+export const DIRECTIONS = {
+  none: 'Keine',
+  twoSided: 'Zwei Seiten',
+  mawate: 'Mawate',
+  zenshinKotai: 'Zenshin-Kotai',
+} as const
+export type Direction = keyof typeof DIRECTIONS
+
 export interface Category {
   id: string
   name: string
@@ -16,6 +25,8 @@ export interface Category {
   repeatProbability: number
   /** Time to get ready between the announcement and "Hajime". */
   pauseSeconds: number
+  /** For techniques without an own direction. Without it, that is 'none'. */
+  defaultDirection?: Direction
 }
 
 export interface Technique {
@@ -28,8 +39,8 @@ export interface Technique {
   beltId: string
   /** Time for one repetition. */
   seconds: number
-  twoSided: boolean
-  mawate: boolean
+  /** Overrides the default of the category. */
+  direction?: Direction
 }
 
 export interface Catalog {
@@ -49,8 +60,25 @@ export const MAX_REPEAT = 0.9
 
 /** Slider positions for the duration of one repetition: fine for single techniques, coarse for Kata. */
 export const SECOND_STEPS = [
-  1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300,
+  0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300,
 ]
+
+export function directionOf(technique: Technique, category: Category | undefined): Direction {
+  return technique.direction ?? category?.defaultDirection ?? 'none'
+}
+
+/** Converts techniques from the time when "two sides" and "Mawate" were separate checkboxes. */
+export function upgradeCatalog(value: unknown): unknown {
+  if (!isObject(value) || !Array.isArray(value.techniques)) return value
+  return {
+    ...value,
+    techniques: value.techniques.map((t: unknown) => {
+      if (!isObject(t) || !('twoSided' in t || 'mawate' in t)) return t
+      const { twoSided, mawate, ...rest } = t
+      return { ...rest, ...(mawate ? { direction: 'mawate' } : twoSided ? { direction: 'twoSided' } : {}) }
+    }),
+  }
+}
 
 /** Techniques of a category up to and including the given belt. */
 export function eligibleTechniques(catalog: Catalog, categoryId: string, beltId: string): Technique[] {
@@ -86,7 +114,9 @@ export function catalogProblems(value: unknown): string[] {
   for (const x of c.belts) {
     if (!isColor(x.color) || (x.color2 !== undefined && !isColor(x.color2))) problems.push(`${label(x)}: Farbe ist ungültig.`)
   }
+  const isDirection = (v: unknown) => v === undefined || (typeof v === 'string' && Object.hasOwn(DIRECTIONS, v))
   for (const x of c.categories) {
+    if (!isDirection(x.defaultDirection)) problems.push(`${label(x)}: Richtung ist ungültig.`)
     if (!Number.isInteger(x.repetitions) || !inRange(x.repetitions, 1, 99)) {
       problems.push(`${label(x)}: Wiederholungen müssen zwischen 1 und 99 liegen.`)
     }
@@ -94,6 +124,7 @@ export function catalogProblems(value: unknown): string[] {
     if (!inRange(x.pauseSeconds, 0, 60)) problems.push(`${label(x)}: Pause muss zwischen 0 und 60 Sekunden liegen.`)
   }
   for (const x of c.techniques) {
+    if (!isDirection(x.direction)) problems.push(`${label(x)}: Richtung ist ungültig.`)
     if (!inRange(x.seconds, 0.5, 600)) problems.push(`${label(x)}: Dauer ist ungültig.`)
     if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
     if (!c.categories.some((y) => y.id === x.categoryId)) problems.push(`${label(x)}: Kategorie fehlt.`)
