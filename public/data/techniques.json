@@ -51,6 +51,11 @@
       "id": "dan",
       "name": "Dan (Schwarz)",
       "color": "#000000"
+    },
+    {
+      "id": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "name": "Techniken außerhalb der Prüfungsordnung",
+      "color": "#ffffff"
     }
   ],
   "categories": [
@@ -322,7 +327,8 @@
       "name": "Kata No Hogushi",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 10
+      "seconds": 10,
+      "direction": "zenshinKotai"
     },
     {
       "id": "0b7d4c79-d6e4-469c-9175-fce40967560e",
@@ -364,7 +370,64 @@
       "name": "Kobushi No Ude Tate Fuse",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
+      "seconds": 0.5
+    },
+    {
+      "id": "6526143e-74a6-48fe-b0d8-2df58313ba48",
+      "name": "Kushin No Hogushi",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "7kyu",
+      "seconds": 15
+    },
+    {
+      "id": "8240a8c2-fdc9-4286-b7db-763adb1fece0",
+      "name": "Mae Geri No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "7kyu",
+      "seconds": 0.5
+    },
+    {
+      "id": "9b6ceb2c-53af-4af2-acf0-06a3e6522426",
+      "name": "Hiza Age No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "7kyu",
+      "seconds": 0.5
+    },
+    {
+      "id": "380aad42-1405-4c21-a24c-d54f7b41d03c",
+      "name": "Yoko Geri No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "7kyu",
+      "seconds": 1,
+      "direction": "twoSided"
+    },
+    {
+      "id": "61288283-eda3-4bf8-ab82-773282e129a9",
+      "name": "Fukin No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "7kyu",
       "seconds": 1
+    },
+    {
+      "id": "87290d7c-56b1-45f2-b7fc-7d66e450edda",
+      "name": "Kubi No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "0056649b-0dc4-4ab0-a000-8e29c834f6c1",
+      "name": "Suwari No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 10
+    },
+    {
+      "id": "c239308d-4042-4738-a301-6c075fd5e21b",
+      "name": "Shiko Dachi No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 10
     }
   ]
 }
