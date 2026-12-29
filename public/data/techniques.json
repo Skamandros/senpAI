@@ -70,7 +70,7 @@
       "id": "zenshin-kotai",
       "name": "Zenshin Kotai",
       "repetitions": 4,
-      "repeatProbability": 0.3,
+      "repeatProbability": 0.5,
       "pauseSeconds": 4,
       "defaultDirection": "zenshinKotai"
     },
