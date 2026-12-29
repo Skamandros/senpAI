@@ -37,7 +37,7 @@ export interface Technique {
   categoryId: string
   /** Minimum belt. */
   beltId: string
-  /** Time for one repetition. */
+  /** Minimum time for one proper repetition. A session can be slower. */
   seconds: number
   /** Overrides the default of the category. */
   direction?: Direction

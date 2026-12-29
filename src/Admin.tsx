@@ -355,7 +355,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
       </label>
       <label className="field">
         <span>
-          Dauer einer Wiederholung <output>{formatSeconds(t.seconds)}</output>
+          Mindestdauer einer Wiederholung <output>{formatSeconds(t.seconds)}</output>
         </span>
         <input
           type="range"
