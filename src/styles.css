@@ -87,6 +87,49 @@ input[type='color'] { width: 48px; height: 48px; padding: 4px; border: 1px solid
 select:disabled { opacity: 0.55; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.5rem; }
 
+.speed { --thumb: 26px; display: grid; }
+.speed label { font-weight: 600; margin-bottom: 0.5rem; }
+/* Shifting the label by its own share keeps it inside the page, with the arrow exactly above the thumb. */
+.speed-tip {
+  position: relative;
+  justify-self: start;
+  left: calc(var(--at) * 100%);
+  transform: translateX(calc(var(--at) * -100%));
+  padding: 0.3rem 0.7rem;
+  margin-bottom: 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.speed-tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: var(--line);
+  border-bottom: 0;
+}
+.speed-tip[data-named='true'] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+.speed-tip[data-named='true']::after { border-top-color: var(--accent); }
+.speed input { appearance: none; height: 40px; background: none; touch-action: pan-y; }
+.speed input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); }
+.speed input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+.speed input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -10px; border-radius: 50%; background: var(--accent); }
+.speed input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--accent); }
+.speed-ticks { position: relative; height: 10px; margin-top: -6px; }
+.speed-ticks span {
+  position: absolute;
+  left: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+  width: 2px;
+  height: 10px;
+  translate: -50% 0;
+  background: var(--muted);
+}
+
 .log { list-style: none; margin: 0; padding: 0; }
 .log li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
 .log span:last-child { color: var(--muted); white-space: nowrap; }
