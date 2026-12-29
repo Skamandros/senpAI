@@ -62,7 +62,10 @@ export const HANTAI = ja('はんたい', 'Hantai')
 export const YOI = ja('ようい', 'Joi')
 export const AGAIN = ja('もういっかい', 'Moo ikkai')
 export const BREATHE = ja('しんこきゅう', 'Schin kokjuu')
-/** For testing the voice before a session. */
+export const BEGIN = de('Das Training beginnt.')
+export const END = de('Das Training ist beendet.')
+/** For testing the voices before a session. */
+export const VOICE_TEST_GERMAN = de('Ich zähle für dich.')
 export const VOICE_TEST = ja('いち、に、さん', 'Itschi, Ni, Sann')
 // What a German voice should read when the device has no Japanese voice.
 const NUMBER_FALLBACK = ['Itschi', 'Ni', 'Sann', 'Schi', 'Go', 'Rokku', 'Schitschi', 'Hatschi', 'Ku', 'Dschu']
@@ -164,7 +167,7 @@ export class TrainingSession {
   /** Must be called directly from a tap: phones only allow speech that starts there. */
   async run(): Promise<void> {
     if (this.options.techniques.length === 0) throw new Error('No techniques to train')
-    await this.guard(() => this.say(de('Das Training beginnt.')))
+    await this.guard(() => this.say(BEGIN))
     for (let first = true; ; first = false) {
       if (!first) await this.rest()
       if (this.stopped || this.remainingMs() <= 0) break
@@ -172,7 +175,7 @@ export class TrainingSession {
       const technique = this.next()
       await this.guard(() => this.practise(technique))
     }
-    if (!this.stopped) await this.guard(() => this.say(de('Das Training ist beendet.')))
+    if (!this.stopped) await this.guard(() => this.say(END))
     this.update({ phase: 'done', paused: false })
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, type Catalog, type Category } from './model'
-import { MIN_AFTER_BREAK_MS, TrainingSession, VOICE_TEST, type LogEntry, type SessionState } from './session'
+import { MIN_AFTER_BREAK_MS, TrainingSession, VOICE_TEST, VOICE_TEST_GERMAN, type LogEntry, type SessionState } from './session'
 import { MAX_SPEED, MIN_SPEED, paceOf } from './speed'
 import { SpeedSlider } from './SpeedSlider'
 import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './speech'
@@ -266,7 +266,7 @@ function VoiceTest() {
   const test = async () => {
     setTested(true)
     speaker.unlock()
-    await speaker.speak({ lang: 'de', text: 'Ich zähle für dich.' })
+    await speaker.speak(VOICE_TEST_GERMAN)
     await speaker.speak(VOICE_TEST)
   }
   return (

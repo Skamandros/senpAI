@@ -69,7 +69,7 @@ const FAST = '#fast'
 // A very short silent WAV file.
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
 
-/** Japanese from recordings that are made when the site is deployed, everything else from the device. */
+/** Plays the recordings that are made when the site is deployed. The voice of the device is the fallback. */
 class AppSpeaker implements Speaker {
   private readonly device = new DeviceSpeaker()
   // One element for all recordings: phones let it play later on once a tap has started it.
@@ -95,7 +95,7 @@ class AppSpeaker implements Speaker {
         }),
       )
     } catch {
-      // Without recordings the device speaks Japanese as well as it can.
+      // Without recordings the device speaks as well as it can.
     }
   }
 
@@ -114,10 +114,8 @@ class AppSpeaker implements Speaker {
   }
 
   async speak(phrase: Phrase): Promise<void> {
-    const url =
-      phrase.lang === 'ja'
-        ? ((phrase.fast && this.recordings.get(phrase.text + FAST)) || this.recordings.get(phrase.text))
-        : undefined
+    const fast = phrase.lang === 'ja' && phrase.fast ? this.recordings.get(phrase.text + FAST) : undefined
+    const url = fast ?? this.recordings.get(phrase.text)
     if (!url || !(await this.play(url))) await this.device.speak(phrase)
   }
 
