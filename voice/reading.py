@@ -14,6 +14,10 @@ E_ROW = "エケセテネヘメレゲゼデベペ"
 KATA_RANK = re.compile(r"^(.*?)(ショ|ニ|サン|ヨン|ゴ)ダン$")
 
 
+# Commands whose accent is known.
+ACCENTS = {"ようい": "ヨ'オイ", "もういっかい": "モオイッカ'イ", "しんこきゅう": "シンコ'キュウ"}
+
+
 def to_katakana(text: str) -> str:
     return "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in text)
 
@@ -49,6 +53,8 @@ def _accent(phrase: str) -> str:
 
 def reading(text: str) -> str:
     """Phonetic notation for a text for which is_kana() is true."""
+    if text in ACCENTS:
+        return ACCENTS[text]
     parts = []
     for part in re.split(r"[、,・]", to_katakana(text)):
         words = [_long_vowels(w.replace("ヅ", "ズ").replace("ヂ", "ジ")) for w in part.split()]

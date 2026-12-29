@@ -1,6 +1,6 @@
 import { japaneseNumber } from './japanese'
 import type { Catalog } from './model'
-import { HAJIME, KOTAI, MAWATE, techniquePhrase, YAME, VOICE_TEST } from './session'
+import { AGAIN, BREATHE, HAJIME, KOTAI, MAWATE, techniquePhrase, VOICE_TEST, YAME, YOI } from './session'
 
 function numbers(catalog: Catalog): string[] {
   const highest = Math.max(3, ...catalog.categories.map((c) => c.repetitions))
@@ -11,7 +11,7 @@ function numbers(catalog: Catalog): string[] {
 export function japanesePhrases(catalog: Catalog): string[] {
   return [
     ...new Set([
-      ...[HAJIME, YAME, MAWATE, KOTAI, VOICE_TEST].map((p) => p.text),
+      ...[YOI, HAJIME, YAME, AGAIN, BREATHE, MAWATE, KOTAI, VOICE_TEST].map((p) => p.text),
       ...numbers(catalog),
       ...catalog.techniques.map((t) => techniquePhrase(t).text),
     ]),

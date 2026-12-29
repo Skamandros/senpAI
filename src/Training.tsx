@@ -5,11 +5,16 @@ import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './spee
 import { load, store } from './storage'
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60]
+/** Minutes between two breathing breaks. 0 means no breaks. */
+const BREAK_INTERVALS = [0, 3, 5, 10, 15, 20]
+const BREAK_SECONDS = [30, 60, 90, 120, 180, 300]
 
 interface Setup {
   categoryId: string
   beltId: string
   minutes: number
+  breakEvery: number
+  breakSeconds: number
   /** Own choice per category. Categories without one use the value from the technique management. */
   repeat: Record<string, number>
 }
@@ -20,6 +25,8 @@ function initialSetup(catalog: Catalog): Setup {
     categoryId: (catalog.categories.find((c) => c.id === saved?.categoryId) ?? catalog.categories[0])?.id ?? '',
     beltId: (catalog.belts.find((b) => b.id === saved?.beltId) ?? catalog.belts[0])?.id ?? '',
     minutes: DURATIONS.includes(saved?.minutes ?? 0) ? saved!.minutes! : 15,
+    breakEvery: BREAK_INTERVALS.includes(saved?.breakEvery ?? -1) ? saved!.breakEvery! : 5,
+    breakSeconds: BREAK_SECONDS.includes(saved?.breakSeconds ?? -1) ? saved!.breakSeconds! : 60,
     repeat: saved?.repeat ?? {},
   }
 }
@@ -91,6 +98,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
       techniques,
       durationMs: setup.minutes * 60_000,
       repeatProbability,
+      breaks: setup.breakEvery > 0 ? { everyMs: setup.breakEvery * 60_000, lengthMs: setup.breakSeconds * 1000 } : undefined,
       speaker,
       onChange: setState,
     })
@@ -175,6 +183,43 @@ export function Training({ catalog }: { catalog: Catalog }) {
         </div>
       </fieldset>
 
+      <fieldset>
+        <legend>Atempause</legend>
+        <div className="pair">
+          <label className="field">
+            <span>Wie oft</span>
+            <select value={setup.breakEvery} onChange={(e) => change({ breakEvery: Number(e.target.value) })}>
+              {BREAK_INTERVALS.map((m) => (
+                <option key={m} value={m}>
+                  {m === 0 ? 'Keine Pausen' : `Alle ${m} Minuten`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Wie lange</span>
+            <select
+              disabled={setup.breakEvery === 0}
+              value={setup.breakSeconds}
+              onChange={(e) => change({ breakSeconds: Number(e.target.value) })}
+            >
+              {BREAK_SECONDS.map((s) => (
+                <option key={s} value={s}>
+                  {s < 60 ? `${s} Sekunden` : s === 60 ? '1 Minute' : `${(s / 60).toLocaleString('de')} Minuten`}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {setup.breakEvery > 0 && (
+          <p className="hint">
+            {setup.minutes * 60 > setup.breakEvery * 60 + setup.breakSeconds
+              ? 'Die Pausen zählen zur Dauer des Trainings.'
+              : 'Dieses Training ist zu kurz für eine Pause.'}
+          </p>
+        )}
+      </fieldset>
+
       <label className="field">
         <span>
           Chance auf einen weiteren Satz <output>{Math.round(repeatProbability * 100)} %</output>
@@ -236,19 +281,28 @@ function Running({ session, state, category }: { session: TrainingSession; state
   }, [session])
 
   const { technique, phase, paused, count, set, side } = state
+  const breakRemaining = session.breakRemainingMs()
   let big = ''
   if (paused) big = 'Pause'
+  else if (phase === 'yoi') big = 'Yoi'
   else if (phase === 'ready') big = 'Bereit'
+  else if (phase === 'rest') big = 'Yame'
+  else if (phase === 'break') big = breakRemaining > 0 ? formatTime(breakRemaining) : 'Yame'
   else if (phase === 'mawate') big = 'Mawate'
   else if (phase === 'kotai') big = 'Kotai'
   else if (phase === 'side') big = 'Seitenwechsel'
   else if (phase === 'work') big = category.repetitions > 1 ? String(count) : 'Hajime'
 
+  let title = technique?.name
+  if (phase === 'start') title = 'Das Training beginnt'
+  else if (phase === 'yoi') title = 'Nächste Technik'
+  else if (phase === 'break') title = 'Shin Kokyū'
+
   return (
     <main className="running">
       <p className="time">{remaining > 0 ? formatTime(remaining) : 'Letzter Satz'}</p>
       <div className="now">
-        <h1>{technique?.name ?? 'Das Training beginnt'}</h1>
+        <h1>{title}</h1>
         <p className={/^\d+$/.test(big) ? 'count' : 'cue'}>{big}</p>
         <p className="detail">
           {technique && [`Satz ${set}`, directionOf(technique, category) === 'twoSided' && `Seite ${side} von 2`].filter(Boolean).join(' · ')}
@@ -258,7 +312,7 @@ function Running({ session, state, category }: { session: TrainingSession; state
         <button className="primary" onClick={() => (paused ? session.resume() : session.pause())}>
           {paused ? 'Weiter' : 'Pause'}
         </button>
-        <button disabled={!technique} onClick={() => session.skip()}>
+        <button disabled={!technique && phase !== 'break'} onClick={() => session.skip()}>
           Nächste Technik
         </button>
         <button onClick={() => session.stop()}>Beenden</button>

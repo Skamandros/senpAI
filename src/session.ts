@@ -14,7 +14,7 @@ export interface Clock {
   sleep(ms: number): Promise<void>
 }
 
-export type Phase = 'start' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'done'
+export type Phase = 'start' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'rest' | 'break' | 'done'
 
 export interface SessionState {
   phase: Phase
@@ -37,6 +37,8 @@ export interface SessionOptions {
   techniques: Technique[]
   durationMs: number
   repeatProbability: number
+  /** Breathing breaks. They count towards the duration of the session. */
+  breaks?: { everyMs: number; lengthMs: number }
   speaker: Speaker
   onChange?: (state: SessionState) => void
   clock?: Clock
@@ -54,6 +56,9 @@ export const HAJIME = ja('はじめ', 'Hadschime')
 export const YAME = ja('やめ', 'Jame')
 export const MAWATE = ja('まわって', 'Mawatte')
 export const KOTAI = ja('こうたい', 'Kootai')
+export const YOI = ja('ようい', 'Joi')
+export const AGAIN = ja('もういっかい', 'Moo ikkai')
+export const BREATHE = ja('しんこきゅう', 'Schin kokjuu')
 /** For testing the voice before a session. */
 export const VOICE_TEST = ja('いち、に、さん', 'Itschi, Ni, Sann')
 // What a German voice should read when the device has no Japanese voice.
@@ -64,6 +69,10 @@ function numberPhrase(n: number, fast: boolean): Phrase {
 }
 
 const TURN_MS = 1500
+/** Between "Yame" and "Yoi" for the next technique. */
+const REST_MS = 4000
+/** Between two commands. */
+const SHORT_MS = 1500
 const TICK_MS = 50
 /** Below this time per repetition, numbers are spoken in a shorter form. */
 const FAST_BELOW_SECONDS = 1
@@ -78,7 +87,7 @@ class Leave extends Error {}
 
 /**
  * Runs one training session. Techniques come in random order, and none comes again before all others had
- * their turn. When the time is up, the current set is finished first.
+ * their turn. When the time is up or a break is due, the current set is finished first.
  */
 export class TrainingSession {
   readonly log: LogEntry[] = []
@@ -93,6 +102,8 @@ export class TrainingSession {
   private stopped = false
   private bag: Technique[] = []
   private last?: Technique
+  private lastBreakMs = 0
+  private breakEndMs = 0
 
   constructor(private readonly options: SessionOptions) {
     this.clock = options.clock ?? browserClock
@@ -107,6 +118,11 @@ export class TrainingSession {
 
   remainingMs(): number {
     return Math.max(0, this.options.durationMs - this.elapsedMs())
+  }
+
+  /** Time until the current breathing break ends. */
+  breakRemainingMs(): number {
+    return Math.max(0, this.breakEndMs - this.elapsedMs())
   }
 
   pause(): void {
@@ -124,9 +140,9 @@ export class TrainingSession {
     this.update({ paused: false })
   }
 
-  /** Goes on with the next technique. */
+  /** Goes on with the next technique, also from a break. */
   skip(): void {
-    if (!this.state.technique) return
+    if (!this.state.technique && this.state.phase !== 'break') return
     this.skipping = true
     this.options.speaker.cancel()
     this.resume()
@@ -142,7 +158,9 @@ export class TrainingSession {
   async run(): Promise<void> {
     if (this.options.techniques.length === 0) throw new Error('No techniques to train')
     await this.guard(() => this.say(de('Das Training beginnt.')))
-    while (!this.stopped && this.remainingMs() > 0) {
+    for (let first = true; ; first = false) {
+      if (!first) await this.rest()
+      if (this.stopped || this.remainingMs() <= 0) break
       this.skipping = false
       const technique = this.next()
       await this.guard(() => this.practise(technique))
@@ -173,18 +191,57 @@ export class TrainingSession {
     return this.last
   }
 
+  private breakDue(): boolean {
+    const { breaks } = this.options
+    // A break makes no sense if no time is left for training after it.
+    return !!breaks && this.elapsedMs() - this.lastBreakMs >= breaks.everyMs && this.remainingMs() > breaks.lengthMs
+  }
+
+  /** What comes between two techniques: a short rest, or a breathing break if one is due. */
+  private async rest(): Promise<void> {
+    if (this.stopped || this.remainingMs() <= 0) return
+    const skipped = this.skipping
+    this.skipping = false
+    if (this.breakDue()) {
+      await this.guard(() => this.takeBreak(this.options.breaks!.lengthMs))
+      this.lastBreakMs = this.elapsedMs()
+    } else if (!skipped) {
+      await this.guard(async () => {
+        this.update({ phase: 'rest', count: 0 })
+        await this.wait(REST_MS)
+      })
+    }
+  }
+
+  private async takeBreak(lengthMs: number): Promise<void> {
+    await this.wait(SHORT_MS)
+    this.breakEndMs = this.elapsedMs() + lengthMs
+    this.update({ phase: 'break', technique: undefined, count: 0 })
+    await this.say(BREATHE)
+    await this.wait(this.breakRemainingMs())
+    await this.say(YAME)
+    await this.wait(SHORT_MS)
+  }
+
   private async practise(technique: Technique): Promise<void> {
     const { category, repeatProbability } = this.options
-    this.update({ phase: 'ready', technique, set: 1, side: 1, count: 0 })
+    this.update({ phase: 'yoi', technique: undefined, set: 1, side: 1, count: 0 })
+    await this.say(YOI)
+    await this.wait(SHORT_MS)
+    this.update({ phase: 'ready', technique })
     await this.say(techniquePhrase(technique))
     const entry: LogEntry = { technique, sets: 0 }
     for (let set = 1; ; set++) {
-      this.update({ phase: 'ready', set, side: 1, count: 0 })
-      if (set > 1) await this.say(de('Noch ein Satz.'))
+      if (set > 1) {
+        this.update({ phase: 'rest', count: 0 })
+        await this.wait(SHORT_MS)
+        this.update({ phase: 'ready', set, side: 1 })
+        await this.say(AGAIN)
+      }
       await this.wait(category.pauseSeconds * 1000)
       await this.performSet(technique)
       if (entry.sets++ === 0) this.log.push(entry)
-      if (this.remainingMs() <= 0 || this.random() >= repeatProbability) return
+      if (this.remainingMs() <= 0 || this.breakDue() || this.random() >= repeatProbability) return
     }
   }
 
