@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, type Catalog, type Category } from './model'
 import { MIN_AFTER_BREAK_MS, TrainingSession, VOICE_TEST, type LogEntry, type SessionState } from './session'
+import { MAX_SPEED, MIN_SPEED, paceOf } from './speed'
+import { SpeedSlider } from './SpeedSlider'
 import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './speech'
 import { load, store } from './storage'
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60]
-/** The value stretches the time of a repetition. People see the speed, which is the inverse. */
-const PACES = [
-  { value: 1, name: 'Prüfungsgeschwindigkeit' },
-  { value: 1.5, name: 'Übungsgeschwindigkeit' },
-  { value: 2, name: 'Lerngeschwindigkeit' },
-]
 /** Minutes between two breathing breaks. 0 means no breaks. */
 const BREAK_INTERVALS = [0, 3, 5, 10, 15, 20]
 const BREAK_SECONDS = [30, 60, 90, 120, 180, 300]
@@ -19,7 +15,8 @@ interface Setup {
   categoryId: string
   beltId: string
   minutes: number
-  pace: number
+  /** In percent of the exam speed. */
+  speed: number
   breakEvery: number
   breakSeconds: number
   /** Own choice per category. Categories without one use the value from the technique management. */
@@ -27,12 +24,14 @@ interface Setup {
 }
 
 function initialSetup(catalog: Catalog): Setup {
-  const saved = load<Partial<Setup>>('setup')
+  // Until the slider came, the setup held the factor for the time of a repetition.
+  const saved = load<Partial<Setup> & { pace?: number }>('setup')
+  const savedSpeed = saved?.speed ?? (saved?.pace ? 100 / saved.pace : MAX_SPEED)
   return {
     categoryId: (catalog.categories.find((c) => c.id === saved?.categoryId) ?? catalog.categories[0])?.id ?? '',
     beltId: (catalog.belts.find((b) => b.id === saved?.beltId) ?? catalog.belts[0])?.id ?? '',
     minutes: DURATIONS.includes(saved?.minutes ?? 0) ? saved!.minutes! : 15,
-    pace: PACES.find((p) => p.value === saved?.pace)?.value ?? 1,
+    speed: savedSpeed >= MIN_SPEED && savedSpeed <= MAX_SPEED ? Math.round(savedSpeed) : MAX_SPEED,
     breakEvery: BREAK_INTERVALS.includes(saved?.breakEvery ?? -1) ? saved!.breakEvery! : 5,
     breakSeconds: BREAK_SECONDS.includes(saved?.breakSeconds ?? -1) ? saved!.breakSeconds! : 60,
     repeat: saved?.repeat ?? {},
@@ -106,7 +105,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
       techniques,
       durationMs: setup.minutes * 60_000,
       repeatProbability,
-      pace: setup.pace,
+      pace: paceOf(setup.speed),
       breaks: setup.breakEvery > 0 ? { everyMs: setup.breakEvery * 60_000, lengthMs: setup.breakSeconds * 1000 } : undefined,
       speaker,
       onChange: setState,
@@ -192,16 +191,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
         </div>
       </fieldset>
 
-      <label className="field">
-        <strong>Tempo</strong>
-        <select value={setup.pace} onChange={(e) => change({ pace: Number(e.target.value) })}>
-          {PACES.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.name} ({Math.round(100 / p.value)} %)
-            </option>
-          ))}
-        </select>
-      </label>
+      <SpeedSlider value={setup.speed} onChange={(speed) => change({ speed })} />
 
       <fieldset>
         <legend>Atempause</legend>
