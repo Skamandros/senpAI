@@ -17,8 +17,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
       - run: npm ci
       - run: npm test
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/voice
+          key: voice-${{ hashFiles('voice/generate.py') }}
+      - name: Record the Japanese voice
+        # Without recordings the app uses the voice of the device. That must not hold back a change of techniques.
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: |
+          pip install -r voice/requirements.txt
+          npm run voice
       - run: npm run build
         env:
           VITE_REPOSITORY: ${{ github.repository }}

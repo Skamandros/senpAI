@@ -1,3 +1,4 @@
+import { toKatakana } from 'wanakana'
 import type { Phrase, Speaker } from './session'
 
 // Voices that iOS lists for every language and that are hard to understand. For Japanese and German,
@@ -22,7 +23,8 @@ export function hasJapaneseVoice(): boolean {
   return voices.length === 0 || isIOS() || voices.some((v) => v.lang.toLowerCase().startsWith('ja'))
 }
 
-export class BrowserSpeaker implements Speaker {
+/** The voice of the device. */
+class DeviceSpeaker implements Speaker {
   // Keeping the utterance referenced stops browsers from dropping it before its end event.
   private current?: { utterance: SpeechSynthesisUtterance; finish: () => void }
 
@@ -31,7 +33,8 @@ export class BrowserSpeaker implements Speaker {
     this.cancel()
     const japanese = phrase.lang === 'ja' && hasJapaneseVoice()
     const lang = japanese ? 'ja' : 'de'
-    const text = phrase.lang === 'ja' && !japanese ? phrase.fallback : phrase.text
+    // In Hiragana, the first syllable of "hachi" can be taken for the particle "wa". Katakana is unambiguous.
+    const text = phrase.lang === 'de' ? phrase.text : japanese ? toKatakana(phrase.text) : phrase.fallback
     return new Promise((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text)
       utterance.lang = lang === 'ja' ? 'ja-JP' : 'de-DE'
@@ -58,3 +61,91 @@ export class BrowserSpeaker implements Speaker {
     current?.finish()
   }
 }
+
+// A very short silent WAV file.
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
+
+/** Japanese from recordings that are made when the site is deployed, everything else from the device. */
+class AppSpeaker implements Speaker {
+  private readonly device = new DeviceSpeaker()
+  // One element for all recordings: phones let it play later on once a tap has started it.
+  private readonly audio = new Audio()
+  private recordings = new Map<string, string>()
+  private finish?: () => void
+
+  constructor() {
+    this.audio.preload = 'auto'
+    void this.load()
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const response = await fetch('./voice/index.json', { cache: 'no-cache' })
+      const index: Record<string, string> = await response.json()
+      for (const [text, file] of Object.entries(index)) this.recordings.set(text, `./voice/${file}`)
+      // Keep the sounds in memory, so that counting never waits for the network.
+      await Promise.all(
+        [...this.recordings].map(async ([text, url]) => {
+          const sound = await fetch(url)
+          if (sound.ok) this.recordings.set(text, URL.createObjectURL(await sound.blob()))
+        }),
+      )
+    } catch {
+      // Without recordings the device speaks Japanese as well as it can.
+    }
+  }
+
+  hasRecordings(): boolean {
+    return this.recordings.size > 0
+  }
+
+  hasRecording(phrase: Phrase): boolean {
+    return this.recordings.has(phrase.text)
+  }
+
+  /** Must be called directly from a tap, before the first recording is played. */
+  unlock(): void {
+    this.audio.src = SILENCE
+    this.audio.play().catch(() => {})
+  }
+
+  async speak(phrase: Phrase): Promise<void> {
+    const url = phrase.lang === 'ja' ? this.recordings.get(phrase.text) : undefined
+    if (!url || !(await this.play(url))) await this.device.speak(phrase)
+  }
+
+  /** Resolves to false if the recording could not be played. */
+  private play(url: string): Promise<boolean> {
+    this.cancel()
+    return new Promise((resolve) => {
+      const { audio } = this
+      let settled = false
+      const done = (played: boolean) => {
+        // Cancelling also rejects play(), possibly when the next recording has already started.
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        audio.onended = audio.onerror = null
+        this.finish = undefined
+        resolve(played)
+      }
+      const timer = setTimeout(() => done(true), 8000)
+      this.finish = () => done(true)
+      audio.onended = () => done(true)
+      audio.onerror = () => done(false)
+      audio.src = url
+      audio.play().catch(() => done(false))
+    })
+  }
+
+  cancel(): void {
+    this.device.cancel()
+    if (this.finish) {
+      this.audio.pause()
+      this.finish()
+    }
+  }
+}
+
+/** Shared by all pages, so that the recordings are loaded once. */
+export const appSpeaker = new AppSpeaker()

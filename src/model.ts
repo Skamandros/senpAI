@@ -1,7 +1,10 @@
 export interface Belt {
   id: string
   name: string
+  /** As #rrggbb. */
   color: string
+  /** Second colour of a two-coloured belt. */
+  color2?: string
 }
 
 export interface Category {
@@ -35,6 +38,11 @@ export interface Catalog {
   belts: Belt[]
   categories: Category[]
   techniques: Technique[]
+}
+
+/** CSS background that shows a belt, with two colours split lengthwise. */
+export function beltBackground({ color, color2 }: Belt): string {
+  return color2 ? `linear-gradient(${color} 50%, ${color2} 50%)` : color
 }
 
 export const MAX_REPEAT = 0.9
@@ -73,6 +81,10 @@ export function catalogProblems(value: unknown): string[] {
       problems.push('Fehlende oder doppelte ID.')
     }
     if (list.some((x) => typeof x.name !== 'string' || !x.name.trim())) problems.push('Es fehlt ein Name.')
+  }
+  const isColor = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+  for (const x of c.belts) {
+    if (!isColor(x.color) || (x.color2 !== undefined && !isColor(x.color2))) problems.push(`${label(x)}: Farbe ist ungültig.`)
   }
   for (const x of c.categories) {
     if (!Number.isInteger(x.repetitions) || !inRange(x.repetitions, 1, 99)) {

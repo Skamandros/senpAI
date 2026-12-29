@@ -4,7 +4,8 @@
     {
       "id": "9kyu",
       "name": "9. Kyu (Weiß-Gelb)",
-      "color": "#ffffff"
+      "color": "#ffffff",
+      "color2": "#f5cf2e"
     },
     {
       "id": "8kyu",

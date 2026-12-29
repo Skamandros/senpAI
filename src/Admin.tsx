@@ -1,11 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
-import { catalogProblems, MAX_REPEAT, SECOND_STEPS, type Belt, type Catalog, type Category, type Technique } from './model'
+import { beltBackground, catalogProblems, MAX_REPEAT, SECOND_STEPS, type Belt, type Catalog, type Category, type Technique } from './model'
 import { techniquePhrase } from './session'
-import { BrowserSpeaker } from './speech'
+import { appSpeaker as speaker } from './speech'
 import { load, store } from './storage'
-
-const speaker = new BrowserSpeaker()
 
 export function Admin() {
   const [token, setToken] = useState(() => load<string>('token'))
@@ -262,7 +260,7 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
           return (
             <li key={t.id}>
               <button className="row" aria-expanded={open} onClick={() => setOpenId(open ? undefined : t.id)}>
-                <span className="swatch" style={{ background: belt?.color }} />
+                <span className="swatch" style={{ background: belt && beltBackground(belt) }} />
                 <strong>{t.name || 'Ohne Namen'}</strong>
                 <span className="meta">
                   {[belt?.name, formatSeconds(t.seconds), t.twoSided && 'zwei Seiten', t.mawate && 'Mawate'].filter(Boolean).join(' · ')}
@@ -311,8 +309,14 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
             placeholder={techniquePhrase({ ...t, spoken: undefined }).text}
             onChange={(e) => onChange({ spoken: e.target.value || undefined })}
           />
-          <button onClick={() => speaker.speak(phrase)}>Anhören</button>
+          <button onClick={() => {
+              speaker.unlock()
+              void speaker.speak(phrase)
+            }}>Anhören</button>
         </div>
+        {!speaker.hasRecording(phrase) && (
+          <p className="hint">Die richtige Stimme wird beim Veröffentlichen aufgenommen. Bis dahin hörst du die Stimme deines Geräts.</p>
+        )}
       </div>
       <label className="field">
         <span>Kategorie</span>
@@ -452,7 +456,18 @@ function Belts({ catalog, onChange }: { catalog: Catalog; onChange: (b: Belt[]) 
                 value={b.color}
                 onChange={(e) => onChange(replace(belts, b.id, { color: e.target.value }))}
               />
+              {b.color2 !== undefined && (
+                <input
+                  type="color"
+                  aria-label={`Zweite Farbe von ${b.name}`}
+                  value={b.color2}
+                  onChange={(e) => onChange(replace(belts, b.id, { color2: e.target.value }))}
+                />
+              )}
               <input aria-label="Name" value={b.name} onChange={(e) => onChange(replace(belts, b.id, { name: e.target.value }))} />
+              <button onClick={() => onChange(replace(belts, b.id, { color2: b.color2 === undefined ? (b.color === '#ffffff' ? '#f5cf2e' : '#ffffff') : undefined }))}>
+                {b.color2 === undefined ? 'Zweifarbig' : 'Einfarbig'}
+              </button>
               <button aria-label={`${b.name} nach oben`} disabled={i === 0} onClick={() => onChange(move(belts, i, -1))}>
                 ↑
               </button>

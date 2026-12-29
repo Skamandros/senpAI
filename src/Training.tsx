@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { eligibleTechniques, MAX_REPEAT, type Catalog } from './model'
-import { TrainingSession, type LogEntry, type SessionState } from './session'
-import { BrowserSpeaker, hasJapaneseVoice, speechSupported } from './speech'
+import { beltBackground, eligibleTechniques, MAX_REPEAT, type Catalog } from './model'
+import { TrainingSession, VOICE_TEST, type LogEntry, type SessionState } from './session'
+import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './speech'
 import { load, store } from './storage'
 
 const DURATIONS = [5, 10, 15, 20, 30, 45, 60]
@@ -60,7 +60,6 @@ export function Training({ catalog }: { catalog: Catalog }) {
   const [state, setState] = useState<SessionState>()
   const [log, setLog] = useState<LogEntry[]>()
   const session = useRef<TrainingSession>(undefined)
-  const speaker = useRef(new BrowserSpeaker())
 
   const running = state !== undefined && log === undefined
   useWakeLock(running)
@@ -92,10 +91,11 @@ export function Training({ catalog }: { catalog: Catalog }) {
       techniques,
       durationMs: setup.minutes * 60_000,
       repeatProbability,
-      speaker: speaker.current,
+      speaker,
       onChange: setState,
     })
     session.current = next
+    speaker.unlock()
     setLog(undefined)
     void next.run().then(() => setLog(next.log))
   }
@@ -153,7 +153,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
           {catalog.belts.map((b) => (
             <label key={b.id} className="belt" title={b.name}>
               <input type="radio" name="belt" aria-label={b.name} checked={b.id === setup.beltId} onChange={() => change({ beltId: b.id })} />
-              <span style={{ background: b.color }} />
+              <span style={{ background: beltBackground(b) }} />
             </label>
           ))}
         </div>
@@ -194,28 +194,32 @@ export function Training({ catalog }: { catalog: Catalog }) {
       </button>
       {techniques.length === 0 && <p className="hint">Für diesen Gürtel gibt es in {category.name} noch keine Technik.</p>}
 
-      <VoiceTest speaker={speaker.current} />
+      <VoiceTest />
       <a className="quiet" href="#verwalten">
         Techniken verwalten
       </a>
+      <p className="credit">
+        Japanische Stimme: <span lang="ja">VOICEVOX:玄野武宏</span>
+      </p>
     </main>
   )
 }
 
-function VoiceTest({ speaker }: { speaker: BrowserSpeaker }) {
+function VoiceTest() {
   const [tested, setTested] = useState(false)
   if (!speechSupported()) return <p role="alert">Dieser Browser hat keine Sprachausgabe. Nutze Safari oder Chrome.</p>
   const test = async () => {
     setTested(true)
+    speaker.unlock()
     await speaker.speak({ lang: 'de', text: 'Ich zähle für dich.' })
-    await speaker.speak({ lang: 'ja', text: 'いち、に、さん', fallback: 'Itschi, Ni, Sann' })
+    await speaker.speak(VOICE_TEST)
   }
   return (
     <div className="voice">
       <button onClick={test}>Stimme testen</button>
       {tested && (
         <p className="hint">
-          {hasJapaneseVoice()
+          {speaker.hasRecordings() || hasJapaneseVoice()
             ? 'Nichts gehört? Stelle die Lautstärke hoch und schalte den Stummmodus aus.'
             : 'Auf diesem Gerät fehlt eine japanische Stimme, deshalb zählt die deutsche. Du kannst Japanisch in den Einstellungen der Sprachausgabe laden.'}
         </p>
