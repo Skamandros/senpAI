@@ -61,6 +61,7 @@ input[type='color'] { width: 48px; height: 48px; padding: 4px; border: 1px solid
 .field > span { display: flex; justify-content: space-between; gap: 1rem; }
 .check { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; }
 .quiet { justify-self: center; padding: 0.5rem; color: var(--muted); }
+.credit { justify-self: center; color: var(--muted); font-size: 0.85rem; }
 .voice { display: grid; gap: 0.5rem; }
 
 .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }

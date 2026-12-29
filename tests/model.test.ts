@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/techniques.json'
 import { decodeBase64, encodeBase64 } from '../src/github'
+import { japanesePhrases } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
-import { catalogProblems, eligibleTechniques, type Catalog } from '../src/model'
+import { beltBackground, catalogProblems, eligibleTechniques, type Catalog } from '../src/model'
 
 const catalog: Catalog = data as Catalog
 
@@ -38,4 +39,18 @@ test('converts technique names to kana', () => {
 test('keeps umlauts and kana when storing on GitHub', () => {
   const text = 'Gürtel „まえげり“'
   expect(decodeBase64(encodeBase64(text))).toBe(text)
+})
+
+test('belts can have two colours', () => {
+  const belt = { id: 'x', name: 'X', color: '#ffffff', color2: '#ffff00' }
+  expect(beltBackground(belt)).toContain('#ffff00')
+  expect(beltBackground({ ...belt, color2: undefined })).toBe('#ffffff')
+  expect(catalogProblems({ ...catalog, belts: [...catalog.belts, belt] })).toEqual([])
+  expect(catalogProblems({ ...catalog, belts: [...catalog.belts, { ...belt, color2: 'red' }] })).toHaveLength(1)
+})
+
+test('all numbers, commands and techniques get a recording', () => {
+  const phrases = japanesePhrases(catalog)
+  expect(phrases).toEqual(expect.arrayContaining(['いち', 'じゅう', 'はじめ', 'やめ', 'まわって', 'まえげり']))
+  expect(new Set(phrases).size).toBe(phrases.length)
 })

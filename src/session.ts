@@ -50,9 +50,11 @@ export function techniquePhrase(t: Technique): Phrase {
   return ja(t.spoken?.trim() || romajiToKana(t.name), t.name)
 }
 
-const HAJIME = ja('はじめ', 'Hadschime')
-const YAME = ja('やめ', 'Jame')
-const MAWATE = ja('まわって', 'Mawatte')
+export const HAJIME = ja('はじめ', 'Hadschime')
+export const YAME = ja('やめ', 'Jame')
+export const MAWATE = ja('まわって', 'Mawatte')
+/** For testing the voice before a session. */
+export const VOICE_TEST = ja('いち、に、さん', 'Itschi, Ni, Sann')
 // What a German voice should read when the device has no Japanese voice.
 const NUMBER_FALLBACK = ['Itschi', 'Ni', 'Sann', 'Schi', 'Go', 'Rokku', 'Schitschi', 'Hatschi', 'Ku', 'Dschu']
 
