@@ -1,4 +1,4 @@
-"""Records every Japanese phrase of the app with VOICEVOX. Run it with `npm run voice`.
+"""Records every phrase of the app, the Japanese ones with VOICEVOX. Run it with `npm run voice`.
 
 Reads the texts as JSON from stdin and writes audio files and an index to public/voice.
 """
@@ -16,6 +16,7 @@ import lameenc
 import numpy as np
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
 
+from loudness import level
 from reading import is_kana, reading
 
 STYLE_ID = 11  # Kurono Takehiro. The app has to show the credit "VOICEVOX:玄野武宏".
@@ -36,6 +37,14 @@ FILES = {
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "node_modules" / ".cache" / "voice"
 OUTPUT = ROOT / "public" / "voice"
+# These few sentences never change, so their recordings are in the repository. They were made with Piper and
+# its voice "de_DE-thorsten-high", which is based on the Thorsten-Voice dataset (CC0).
+GERMAN = ROOT / "voice" / "german"
+GERMAN_FILES = {
+    "Das Training beginnt.": "start.wav",
+    "Das Training ist beendet.": "end.wav",
+    "Ich zähle für dich.": "test.wav",
+}
 
 
 def download(name: str) -> Path:
@@ -78,23 +87,34 @@ def synthesize(voice: Synthesizer, text: str, speed: float = 1.0) -> tuple[np.nd
     query.pre_phoneme_length = 0.02  # so that counting stays on the beat
     query.post_phoneme_length = 0.08
     wav = voice.synthesis(query, STYLE_ID)
-    samples = np.frombuffer(wav[44:], dtype=np.int16).astype(np.float32)
-    samples *= 0.95 * 32767 / max(1.0, float(np.abs(samples).max()))
-    return samples, query.output_sampling_rate
+    return np.frombuffer(wav[44:], dtype=np.int16) / 32768, query.output_sampling_rate
 
 
-def record(voice: Synthesizer, text: str) -> bytes:
-    samples, rate = synthesize(voice, text)
+def to_pcm(samples: np.ndarray, rate: int) -> bytes:
+    return (level(samples, rate) * 32767).astype(np.int16).tobytes()
+
+
+def to_mp3(samples: np.ndarray, rate: int) -> bytes:
     encoder = lameenc.Encoder()
     encoder.set_channels(1)
     encoder.set_in_sample_rate(rate)
     encoder.set_bit_rate(64)
     encoder.silence()
-    return bytes(encoder.encode(samples.astype(np.int16).tobytes()) + encoder.flush())
+    return bytes(encoder.encode(to_pcm(samples, rate)) + encoder.flush())
+
+
+def record(voice: Synthesizer, text: str) -> bytes:
+    return to_mp3(*synthesize(voice, text))
+
+
+def record_german(_: Synthesizer, text: str) -> bytes:
+    with wave.open(str(GERMAN / GERMAN_FILES[text])) as wav:
+        samples = np.frombuffer(wav.readframes(wav.getnframes()), dtype=np.int16) / 32768
+        return to_mp3(trim(samples, wav.getframerate()), wav.getframerate())
 
 
 def trim(samples: np.ndarray, rate: int) -> np.ndarray:
-    loud = np.flatnonzero(np.abs(samples) > 0.01 * 32767)
+    loud = np.flatnonzero(np.abs(samples) > 0.01)
     margin = int(0.02 * rate)
     return samples[max(0, loud[0] - margin) : loud[-1] + margin]
 
@@ -110,7 +130,7 @@ def record_fast(voice: Synthesizer, text: str) -> bytes:
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(rate)
-        wav.writeframes(trim(samples, rate).astype(np.int16).tobytes())
+        wav.writeframes(to_pcm(trim(samples, rate), rate))
     return buffer.getvalue()
 
 
@@ -118,6 +138,7 @@ def main() -> None:
     texts = json.load(sys.stdin)
     jobs = [(t, t, record, ".mp3") for t in texts["phrases"]]
     jobs += [(t + "#fast", t, record_fast, ".wav") for t in texts["fast"]]
+    jobs += [(t, t, record_german, ".mp3") for t in texts["german"]]
     voice = synthesizer()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for old in [*OUTPUT.glob("*.mp3"), *OUTPUT.glob("*.wav")]:

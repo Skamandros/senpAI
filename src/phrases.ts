@@ -1,6 +1,20 @@
 import { japaneseNumber } from './japanese'
 import type { Catalog } from './model'
-import { AGAIN, BREATHE, HAJIME, HANTAI, KOTAI, MAWATE, techniquePhrase, VOICE_TEST, YAME, YOI } from './session'
+import {
+  AGAIN,
+  BEGIN,
+  BREATHE,
+  END,
+  HAJIME,
+  HANTAI,
+  KOTAI,
+  MAWATE,
+  techniquePhrase,
+  VOICE_TEST,
+  VOICE_TEST_GERMAN,
+  YAME,
+  YOI,
+} from './session'
 
 function numbers(catalog: Catalog): string[] {
   const highest = Math.max(3, ...catalog.categories.map((c) => c.repetitions))
@@ -19,6 +33,10 @@ export function japanesePhrases(catalog: Catalog): string[] {
 }
 
 /** Input for voice/generate.py. Numbers are also recorded in a short form for fast techniques. */
-export function recordingList(catalog: Catalog): { phrases: string[]; fast: string[] } {
-  return { phrases: japanesePhrases(catalog), fast: numbers(catalog) }
+export function recordingList(catalog: Catalog): { phrases: string[]; fast: string[]; german: string[] } {
+  return {
+    phrases: japanesePhrases(catalog),
+    fast: numbers(catalog),
+    german: [BEGIN, END, VOICE_TEST_GERMAN].map((p) => p.text),
+  }
 }
