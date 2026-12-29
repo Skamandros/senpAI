@@ -327,8 +327,7 @@
       "name": "Kata No Hogushi",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 10,
-      "direction": "zenshinKotai"
+      "seconds": 10
     },
     {
       "id": "0b7d4c79-d6e4-469c-9175-fce40967560e",
@@ -428,6 +427,20 @@
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
       "seconds": 10
+    },
+    {
+      "id": "7a142848-a6c4-4b1b-9ae8-aafa921d754c",
+      "name": "Tekubi No Hogushi",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 10
+    },
+    {
+      "id": "93a0dbc8-ea81-4d95-af40-9b048c5c7ada",
+      "name": "Yoko Hiza Age No Undo",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 0.5
     }
   ]
 }
