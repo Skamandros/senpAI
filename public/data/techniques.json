@@ -181,51 +181,11 @@
     },
     {
       "id": "zenshin-kotai-1",
-      "name": "Oi Zuki",
-      "spoken": "おいづき",
-      "categoryId": "zenshin-kotai",
-      "beltId": "9kyu",
-      "seconds": 2
-    },
-    {
-      "id": "zenshin-kotai-2",
-      "name": "Age Uke",
-      "spoken": "あげうけ",
-      "categoryId": "zenshin-kotai",
-      "beltId": "9kyu",
-      "seconds": 2
-    },
-    {
-      "id": "zenshin-kotai-3",
-      "name": "Mae Geri",
-      "spoken": "まえげり",
-      "categoryId": "zenshin-kotai",
-      "beltId": "8kyu",
-      "seconds": 2.5
-    },
-    {
-      "id": "zenshin-kotai-4",
-      "name": "Soto Uke, Gyaku Zuki",
-      "spoken": "そとうけ、ぎゃくづき",
-      "categoryId": "zenshin-kotai",
-      "beltId": "8kyu",
-      "seconds": 3
-    },
-    {
-      "id": "zenshin-kotai-5",
-      "name": "Shuto Uke",
-      "spoken": "しゅとううけ",
+      "name": "Oi Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2.5
-    },
-    {
-      "id": "zenshin-kotai-6",
-      "name": "Mawashi Geri",
-      "spoken": "まわしげり",
-      "categoryId": "zenshin-kotai",
-      "beltId": "6kyu",
-      "seconds": 3
+      "seconds": 2,
+      "direction": "mawate"
     },
     {
       "id": "kumite-waza-1",
@@ -603,6 +563,330 @@
       "beltId": "6kyu",
       "seconds": 3,
       "direction": "twoSided"
+    },
+    {
+      "id": "35d63b62-d4eb-4834-a77f-b4c3935c86db",
+      "name": "Shiko Dachi",
+      "categoryId": "zenshin-kotai",
+      "beltId": "9kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "4a564ae4-9b67-415a-86f4-5279d573efd7",
+      "name": "Zenkutsu Dachi",
+      "categoryId": "zenshin-kotai",
+      "beltId": "9kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "431d9f99-fd47-41de-8d3c-5d3d752e4b0e",
+      "name": "Choku Dachi",
+      "categoryId": "zenshin-kotai",
+      "beltId": "9kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "a99310c1-f3b0-45b5-a0e7-4b24f06489a2",
+      "name": "Jodan Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "8kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "4cec4481-576e-4d40-813b-1d663fb85ac4",
+      "name": "Chudan Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "8kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "3d2e0ee5-daae-484f-82d4-3fb54c6ef2e2",
+      "name": "Gedan Barai",
+      "categoryId": "zenshin-kotai",
+      "beltId": "8kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "2177f65b-b607-440c-b332-bf1c5ad0b214",
+      "name": "Uchi Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "8kyu",
+      "seconds": 1.5
+    },
+    {
+      "id": "32d205ab-51da-48ac-b3a9-c158265576d9",
+      "name": "Jodan Uke, Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "4d55b02b-9f10-44f0-9b71-521544d18b6a",
+      "name": "Chudan Uke, Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "6d161c9e-d729-4af0-bedf-57687d90432d",
+      "name": "Gedan Barai, Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "2be18bcf-a235-42ba-8d1a-124b6c46c959",
+      "name": "Migi Jodan Tsuki, Hidari Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "6560a23c-f33a-493c-bd57-c6ad1505ef47",
+      "name": "Hidari Jodan Tsuki, Migi Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 2
+    },
+    {
+      "id": "7c7266bb-7336-40fe-a892-b1b4c7c6c163",
+      "name": "Fumikomi Yoko Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "7kyu",
+      "seconds": 3,
+      "direction": "mawate"
+    },
+    {
+      "id": "b4f8b9e9-971a-4b56-bfb7-eb7200d50b22",
+      "name": "Jodan Uke, Chudan Uchi Otoshi, Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "6kyu",
+      "seconds": 3
+    },
+    {
+      "id": "0f5a7033-0e57-481b-8ba5-52dde426dc00",
+      "name": "Tobi Komi Hiza Age",
+      "categoryId": "zenshin-kotai",
+      "beltId": "6kyu",
+      "seconds": 3,
+      "direction": "mawate"
+    },
+    {
+      "id": "34bfd097-ea12-41d3-a89d-89b867d0b48e",
+      "name": "Sankai Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "6kyu",
+      "seconds": 2.5
+    },
+    {
+      "id": "5fd2bdc4-6cb0-428e-ac7e-bff15faa33c9",
+      "name": "Tate Uraken",
+      "categoryId": "zenshin-kotai",
+      "beltId": "6kyu",
+      "seconds": 2.5,
+      "direction": "mawate"
+    },
+    {
+      "id": "12569d21-8c14-49d9-8cdc-b9ebe2ee5f07",
+      "name": "Neko Ashi Dachi",
+      "categoryId": "zenshin-kotai",
+      "beltId": "6kyu",
+      "seconds": 2
+    },
+    {
+      "id": "b1699e47-7ede-4bac-a15e-e98b33bbdfb3",
+      "name": "Uchi Uke, Uraken",
+      "categoryId": "zenshin-kotai",
+      "beltId": "5kyu",
+      "seconds": 2.5
+    },
+    {
+      "id": "f2a2ec95-b1c2-4a36-bd69-5e965cb93e0e",
+      "name": "Shuto Uke, Neko Ashi Dachi",
+      "categoryId": "zenshin-kotai",
+      "beltId": "5kyu",
+      "seconds": 2.5
+    },
+    {
+      "id": "58d975d9-b407-40e0-bfaa-ec5b82ae6167",
+      "name": "Mae Geri, Kake Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "5kyu",
+      "seconds": 3.5
+    },
+    {
+      "id": "510e3ecb-52aa-4baf-9fa6-592fe60573dd",
+      "name": "Tobi Komi Yoko Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "5kyu",
+      "seconds": 3,
+      "direction": "mawate"
+    },
+    {
+      "id": "60a36274-907f-443f-b740-784784b75977",
+      "name": "Yoko Geri (Kekomi)",
+      "categoryId": "zenshin-kotai",
+      "beltId": "5kyu",
+      "seconds": 3,
+      "direction": "mawate"
+    },
+    {
+      "id": "d408760f-be73-4ec6-bda0-7c95167a8dda",
+      "name": "Jodan Uke, Chudan Uke, Uraken, Gedan Barai, Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "4kyu",
+      "seconds": 4
+    },
+    {
+      "id": "55357692-b384-49e2-9439-a82d59808b82",
+      "name": "Ashi Barai ",
+      "categoryId": "zenshin-kotai",
+      "beltId": "4kyu",
+      "seconds": 3.5,
+      "direction": "mawate"
+    },
+    {
+      "id": "5749035b-641d-41f0-a120-7dfa2a216bf0",
+      "name": "Ushiro Yoko Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "4kyu",
+      "seconds": 4,
+      "direction": "mawate"
+    },
+    {
+      "id": "420f53cd-8b2d-4b5a-aa60-cfa906a6f62d",
+      "name": "Yoko Geri, Ushiro Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 4.5,
+      "direction": "mawate"
+    },
+    {
+      "id": "a037ae20-189f-4e45-9843-aa413737a08e",
+      "name": "Gyaku Tsuki, Yoko Geri, Renzoku Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 5,
+      "direction": "mawate"
+    },
+    {
+      "id": "d15eea93-5eaa-4051-9a80-f503fd3502b1",
+      "name": "Mae Geri, Renzoku Chudan Tsuki",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 4.5,
+      "direction": "mawate"
+    },
+    {
+      "id": "42dc4521-d76f-42f1-8e8f-0a3f07be436a",
+      "name": "Mikasuki Geri, Yoko Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 4.5,
+      "direction": "mawate"
+    },
+    {
+      "id": "02b9fde2-4d1c-47f8-9d8a-56602cc3bb72",
+      "name": "Tai Sabaki No Undo",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 3,
+      "direction": "twoSided"
+    },
+    {
+      "id": "3373a44c-c330-48cb-b553-1f64b3b3e010",
+      "name": "Kinniku Gatame",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 3
+    },
+    {
+      "id": "a829052b-b333-4f5b-9548-58a3e963e8e5",
+      "name": "Kaiten Ushiro Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "3kyu",
+      "seconds": 4,
+      "direction": "mawate"
+    },
+    {
+      "id": "ceb01b18-4090-42ff-b022-58034e8d9cfc",
+      "name": "Mae Geri, Yoko Geri, Ushiro Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 5,
+      "direction": "mawate"
+    },
+    {
+      "id": "e92543bf-0716-4c4b-bf01-2354e300ddc9",
+      "name": "Chudan Uchi Otoshi, Yoko Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 4,
+      "direction": "mawate"
+    },
+    {
+      "id": "6614ef9a-9023-4675-b0cb-e4c9319679f7",
+      "name": "Chudan Uchi Otoshi, Yoko Geri, Tobi Komi Yoko Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 5,
+      "direction": "mawate"
+    },
+    {
+      "id": "8916ba93-5799-43ff-a95b-f893ee13e704",
+      "name": "Naname Shuto Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 3
+    },
+    {
+      "id": "bea0085b-d21a-4c99-a764-e8da6e7fd85f",
+      "name": "Naname Kake Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 3
+    },
+    {
+      "id": "d594f39a-2f63-428d-bfaa-72ba6893be9c",
+      "name": "Naname Ryote Kake Uke",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 3
+    },
+    {
+      "id": "c78b2fa0-9f3a-4af2-bfcb-e4966dee261f",
+      "name": "Naname Shuto Uke, Mae Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 4
+    },
+    {
+      "id": "46d3bf68-1e96-443d-8f72-683d5d7b5b65",
+      "name": "Naname Kake Uke, Mae Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 4
+    },
+    {
+      "id": "722cdbba-addf-4fb7-9214-7484c4542091",
+      "name": "Naname Ryote Kake Uke, Mae Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 4
+    },
+    {
+      "id": "c8854aaf-479d-45a4-a31f-c7687008c0a5",
+      "name": "Chudan Uke, Renzoku Tsuki Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 6
+    },
+    {
+      "id": "ab570c46-50b9-4bc1-93b9-c4d18a204a4f",
+      "name": "Naname Chudan Uke, Renzoku Tsuki Geri",
+      "categoryId": "zenshin-kotai",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 6
     }
   ]
 }
