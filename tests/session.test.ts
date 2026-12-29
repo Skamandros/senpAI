@@ -38,38 +38,39 @@ function setup(options: Partial<SessionOptions>, at: [ms: number, action: (s: Tr
 }
 
 const START = 'Das Training beginnt.'
+const YOI = 'ようい'
 const END = 'Das Training ist beendet.'
 
 test('announces, counts and finishes the set after the time is up', async () => {
   const { session, spoken, times } = setup({})
   await session.run()
-  expect(spoken).toEqual([START, 'A', 'はじめ', 'いち', 'に', 'やめ', END])
-  expect(times[4] - times[3]).toBe(2000)
+  expect(spoken).toEqual([START, YOI, 'A', 'はじめ', 'いち', 'に', 'やめ', END])
+  expect(times[5] - times[4]).toBe(2000)
   expect(session.log.map((e) => [e.technique.id, e.sets])).toEqual([['A', 1]])
 })
 
 test('a repetition is never shorter than its spoken number', async () => {
   const { session, times } = setup({ techniques: [technique('A', { seconds: 0.1 })] })
   await session.run()
-  expect(times[4] - times[3]).toBe(500)
+  expect(times[5] - times[4]).toBe(500)
 })
 
 test('two sides get the full count each', async () => {
   const { session, spoken } = setup({ techniques: [technique('A', { direction: 'twoSided' })] })
   await session.run()
-  expect(spoken.slice(2, -1)).toEqual(['はじめ', 'いち', 'に', 'Seitenwechsel.', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'いち', 'に', 'Seitenwechsel.', 'いち', 'に', 'やめ'])
 })
 
 test('mawate gets the full count in both directions', async () => {
   const { session, spoken } = setup({ techniques: [technique('A', { direction: 'mawate' })] })
   await session.run()
-  expect(spoken.slice(2, -1)).toEqual(['はじめ', 'いち', 'に', 'まわって', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'いち', 'に', 'まわって', 'いち', 'に', 'やめ'])
 })
 
 test('zenshin kotai counts forwards and backwards', async () => {
   const { session, spoken } = setup({ techniques: [technique('A', { direction: 'zenshinKotai' })] })
   await session.run()
-  expect(spoken.slice(2, -1)).toEqual(['はじめ', 'いち', 'に', 'こうたい', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['はじめ', 'いち', 'に', 'こうたい', 'いち', 'に', 'やめ'])
 })
 
 test('the category gives the default direction, and a technique can override it', async () => {
@@ -85,13 +86,13 @@ test('the category gives the default direction, and a technique can override it'
 test('small speech delays do not add up at a fast pace', async () => {
   const { session, times } = setup({ category: { ...category, repetitions: 10 }, techniques: [technique('A', { seconds: 0.55 })] })
   await session.run()
-  expect(times[12] - times[3]).toBeCloseTo(9 * 550, -2)
+  expect(times[13] - times[4]).toBeCloseTo(9 * 550, -2)
 })
 
 test('a single repetition is not counted aloud', async () => {
   const { session, spoken } = setup({ category: { ...category, repetitions: 1 } })
   await session.run()
-  expect(spoken).toEqual([START, 'A', 'はじめ', 'やめ', END])
+  expect(spoken).toEqual([START, YOI, 'A', 'はじめ', 'やめ', END])
 })
 
 test('repeats sets with the configured probability, until the time is up', async () => {
@@ -99,7 +100,7 @@ test('repeats sets with the configured probability, until the time is up', async
   const once = setup({ durationMs: 20_000, repeatProbability: 0.5, random: () => draws.shift() ?? 0.8 })
   await once.session.run()
   expect(once.session.log[0].sets).toBe(2)
-  expect(once.spoken.filter((s) => s === 'Noch ein Satz.')).toHaveLength(1)
+  expect(once.spoken.filter((s) => s === 'もういっかい')).toHaveLength(1)
 
   const always = setup({ durationMs: 60_000, repeatProbability: 0.9, random: () => 0 })
   await always.session.run()
@@ -118,19 +119,19 @@ test('every technique has its turn before one comes again, and never twice in a 
 
 test('a pause does not use up training time and repeats the interrupted phrase', async () => {
   const { session, spoken, now } = setup({}, [
-    [700, (s) => s.pause()], // while "A" is spoken
+    [2700, (s) => s.pause()], // while "A" is spoken
     [60_000, (s) => s.resume()],
   ])
   await session.run()
-  expect(spoken.slice(0, 4)).toEqual([START, 'A', 'A', 'はじめ'])
+  expect(spoken.slice(0, 5)).toEqual([START, YOI, 'A', 'A', 'はじめ'])
   expect(session.elapsedMs()).toBeLessThan(15_000)
   expect(now()).toBeGreaterThan(60_000)
 })
 
 test('skip goes on with the next technique, also from a pause', async () => {
   const { session } = setup({ durationMs: 8000, techniques: [technique('A'), technique('B')] }, [
-    [2000, (s) => s.pause()],
-    [3000, (s) => s.skip()],
+    [4000, (s) => s.pause()],
+    [5000, (s) => s.skip()],
   ])
   await session.run()
   expect(session.log).toHaveLength(1)
@@ -141,4 +142,45 @@ test('stop ends the session at once', async () => {
   await session.run()
   expect(spoken).not.toContain(END)
   expect(session.elapsedMs()).toBeLessThan(6000)
+})
+
+test('rests after a technique, then gets ready for the next one', async () => {
+  const { session, spoken, times } = setup({ durationMs: 16_000, techniques: [technique('A'), technique('B')] })
+  await session.run()
+  const yame = spoken.indexOf('やめ')
+  expect(spoken.slice(yame, yame + 2)).toEqual(['やめ', YOI])
+  expect(times[yame + 1] - times[yame]).toBe(4500)
+  expect(times[yame + 2] - times[yame + 1]).toBe(2000)
+  expect(spoken[1]).toBe(YOI)
+})
+
+const breaks = { everyMs: 60_000, lengthMs: 30_000 }
+
+test('takes breathing breaks after the current set', async () => {
+  const { session, spoken, times } = setup({ durationMs: 200_000, breaks, repeatProbability: 0.9, random: () => 0 })
+  await session.run()
+  const starts = spoken.flatMap((s, i) => (s === 'しんこきゅう' ? [i] : []))
+  expect(starts).toHaveLength(2)
+  for (const i of starts) {
+    expect(spoken[i - 1]).toBe('やめ')
+    expect(spoken.slice(i + 1, i + 4)).toEqual(['やめ', YOI, 'A'])
+    expect(times[i + 1] - times[i]).toBe(30_000)
+  }
+  expect(times[starts[0]]).toBeGreaterThanOrEqual(60_000)
+  expect(times[starts[0]]).toBeLessThan(80_000)
+  expect(times[starts[1]] - times[starts[0]]).toBeGreaterThanOrEqual(90_000)
+})
+
+test('takes no break that would last until the end', async () => {
+  const { session, spoken } = setup({ durationMs: 85_000, breaks })
+  await session.run()
+  expect(spoken).not.toContain('しんこきゅう')
+})
+
+test('a break can be skipped', async () => {
+  const { session, spoken, times } = setup({ durationMs: 200_000, breaks }, [[80_000, (s) => s.skip()]])
+  await session.run()
+  const i = spoken.indexOf('しんこきゅう')
+  expect(spoken[i + 1]).toBe(YOI)
+  expect(times[i + 1]).toBeLessThan(81_000)
 })
