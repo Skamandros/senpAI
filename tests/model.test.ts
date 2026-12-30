@@ -3,7 +3,7 @@ import data from '../public/data/techniques.json'
 import { decodeBase64, encodeBase64 } from '../src/github'
 import { japanesePhrases } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
-import { beltBackground, catalogProblems, eligibleTechniques, pickOrder, upgradeCatalog, type Catalog } from '../src/model'
+import { beltBackground, catalogProblems, eligibleTechniques, pickOrder, possibleBases, unlinkTechnique, upgradeCatalog, type Catalog, type Technique } from '../src/model'
 
 const catalog: Catalog = data as Catalog
 
@@ -20,8 +20,10 @@ test('finds broken catalogs', () => {
 })
 
 test('a belt includes all lower belts of the category', () => {
-  const white = eligibleTechniques(catalog, 'kihon', '9kyu')
-  const yellow = eligibleTechniques(catalog, 'kihon', '8kyu')
+  // Links in the published list would leave out techniques.
+  const unlinked = { ...catalog, techniques: catalog.techniques.map((t) => ({ ...t, buildsOn: undefined })) }
+  const white = eligibleTechniques(unlinked, 'kihon', '9kyu')
+  const yellow = eligibleTechniques(unlinked, 'kihon', '8kyu')
   expect(new Set(white.map((t) => t.beltId))).toEqual(new Set(['9kyu']))
   expect(new Set(yellow.map((t) => t.beltId))).toEqual(new Set(['9kyu', '8kyu']))
   expect(yellow.every((t) => t.categoryId === 'kihon')).toBe(true)
@@ -87,4 +89,37 @@ test('category types', () => {
   const partner = { ...first, targetSeconds: undefined, ...chances(20, 30, 50), repetitions: 10 }
   expect([0, 0.19, 0.2, 0.49, 0.5, 0.99].map((r) => pickOrder(partner, r))).toEqual(['sides', 'sides', 'partners', 'partners', 'alternating', 'alternating'])
   expect(japanesePhrases({ ...catalog, categories: [partner] })).toContain('にじゅう')
+})
+
+const variant = (id: string, beltId: string, buildsOn?: string, categoryId = 'kihon'): Technique => ({ id, name: id, categoryId, beltId, seconds: 1, buildsOn })
+const chain = [variant('a', '9kyu'), variant('b', '7kyu', 'a'), variant('c', '6kyu', 'b'), variant('d', '5kyu', 'a'), variant('e', '9kyu')]
+const withTechniques = (techniques: Technique[]): Catalog => ({ ...catalog, techniques })
+const ids = (techniques: Technique[]) => techniques.map((t) => t.id)
+
+test('only the hardest variants of the belt are practised', () => {
+  const at = (beltId: string) => ids(eligibleTechniques(withTechniques(chain), 'kihon', beltId))
+  expect(at('9kyu')).toEqual(['a', 'e'])
+  expect(at('7kyu')).toEqual(['b', 'e'])
+  expect(at('6kyu')).toEqual(['c', 'e'])
+  expect(at('5kyu')).toEqual(['c', 'd', 'e'])
+})
+
+test('a technique can only build on one of the same category with a lower belt', () => {
+  const all = withTechniques([...chain, variant('other', '9kyu', undefined, 'kata')])
+  expect(ids(possibleBases(all, chain[0]))).toEqual([])
+  expect(ids(possibleBases(all, chain[1]))).toEqual(['a', 'e'])
+  expect(ids(possibleBases(all, chain[3]))).toEqual(['a', 'e', 'b', 'c'])
+  const check = (...changed: Technique[]) => catalogProblems(withTechniques([...changed, ...all.techniques.filter((t) => !ids(changed).includes(t.id))]))
+  expect(check()).toEqual([])
+  expect(check(variant('b', '7kyu', 'c'))).toHaveLength(1)
+  expect(check(variant('e', '9kyu', 'e'))).toHaveLength(1)
+  expect(check(variant('e', '9kyu', 'a'))).toHaveLength(1)
+  expect(check(variant('e', '9kyu', 'b'))).toHaveLength(1)
+  expect(check(variant('e', '9kyu', 'other'))).toHaveLength(1)
+  expect(check(variant('e', '9kyu', 'missing'))).toHaveLength(1)
+})
+
+test('a chain closes when a technique leaves it', () => {
+  expect(unlinkTechnique(chain, 'b').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'a', 'a', undefined])
+  expect(unlinkTechnique(chain, 'a').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'b', undefined, undefined])
 })

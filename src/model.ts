@@ -66,6 +66,8 @@ export interface Technique {
   seconds: number
   /** Overrides the default of the category. */
   direction?: Direction
+  /** The easier technique that this one replaces, for belts that include both. It has the same category and a lower belt. */
+  buildsOn?: string
 }
 
 export interface Catalog {
@@ -171,11 +173,41 @@ export function upgradeCatalog(value: unknown): unknown {
   }
 }
 
-/** Techniques of a category up to and including the given belt. */
+/** Techniques of a category up to and including the given belt, without those that a harder one of them builds on. */
 export function eligibleTechniques(catalog: Catalog, categoryId: string, beltId: string): Technique[] {
   const rank = new Map(catalog.belts.map((b, i) => [b.id, i]))
   const max = rank.get(beltId) ?? -1
-  return catalog.techniques.filter((t) => t.categoryId === categoryId && (rank.get(t.beltId) ?? Infinity) <= max)
+  const all = catalog.techniques.filter((t) => t.categoryId === categoryId && (rank.get(t.beltId) ?? Infinity) <= max)
+  // Harder techniques have a higher belt, so the links between the included ones have no gaps.
+  const replaced = new Set(all.map((t) => t.buildsOn))
+  return all.filter((t) => !replaced.has(t.id))
+}
+
+/** All easier techniques that this one builds on, from the hardest to the easiest. Ends where an invalid chain runs in circles. */
+export function easierTechniques(techniques: Technique[], technique: Technique): Technique[] {
+  const byId = new Map(techniques.map((t) => [t.id, t]))
+  const chain = new Set<Technique>()
+  let next = byId.get(technique.buildsOn ?? '')
+  while (next && !chain.has(next)) {
+    chain.add(next)
+    next = byId.get(next.buildsOn ?? '')
+  }
+  return [...chain]
+}
+
+/** Techniques that this one can build on: same category and a lower belt. Sorted from the lowest belt to the highest. */
+export function possibleBases({ belts, techniques }: Catalog, technique: Technique): Technique[] {
+  const rank = new Map(belts.map((b, i) => [b.id, i]))
+  const rankOf = (t: Technique) => rank.get(t.beltId) ?? 0
+  return techniques
+    .filter((t) => t.categoryId === technique.categoryId && rankOf(t) < rankOf(technique))
+    .sort((a, b) => rankOf(a) - rankOf(b))
+}
+
+/** Takes a technique out of its chain, for example before deleting it. Harder ones then build on the next easier one. */
+export function unlinkTechnique(techniques: Technique[], id: string): Technique[] {
+  const base = techniques.find((t) => t.id === id)?.buildsOn
+  return techniques.map((t) => (t.id === id ? { ...t, buildsOn: undefined } : t.buildsOn === id ? { ...t, buildsOn: base } : t))
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -235,6 +267,14 @@ export function catalogProblems(value: unknown): string[] {
     if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
     if (!c.categories.some((y) => y.id === x.categoryId)) problems.push(`${label(x)}: Kategorie fehlt.`)
     if (!c.belts.some((y) => y.id === x.beltId)) problems.push(`${label(x)}: Gürtel fehlt.`)
+    if (x.buildsOn === undefined) continue
+    const base = c.techniques.find((y) => y.id === x.buildsOn)
+    const rankOf = (t: Technique) => c.belts.findIndex((b) => b.id === t.beltId)
+    if (!base || base.categoryId !== x.categoryId) {
+      problems.push(`${label(x)}: Die einfachere Technik fehlt in dieser Kategorie.`)
+    } else if (rankOf(base) >= rankOf(x)) {
+      problems.push(`${label(x)}: Der Gürtel muss höher sein als bei ${label(base)}, worauf die Technik aufbaut.`)
+    }
   }
   return [...new Set(problems)]
 }
