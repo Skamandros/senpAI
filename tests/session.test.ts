@@ -226,6 +226,7 @@ test('partner exercises cover every side and partner in the chosen order', async
     const attacks: string[] = []
     const { session, spoken } = setup({
       category: c,
+      durationMs: 3000,
       onChange: (s) => {
         if (s.phase !== 'work') return
         const attack = `${s.attack!.partner} ${s.attack!.side} ${s.count}`
