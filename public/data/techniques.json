@@ -232,54 +232,6 @@
       "direction": "twoSided"
     },
     {
-      "id": "kata-1",
-      "name": "Heian Shodan",
-      "spoken": "へいあんしょだん",
-      "categoryId": "kata",
-      "beltId": "8kyu",
-      "seconds": 40
-    },
-    {
-      "id": "kata-2",
-      "name": "Heian Nidan",
-      "spoken": "へいあんにだん",
-      "categoryId": "kata",
-      "beltId": "7kyu",
-      "seconds": 40
-    },
-    {
-      "id": "kata-3",
-      "name": "Heian Sandan",
-      "spoken": "へいあんさんだん",
-      "categoryId": "kata",
-      "beltId": "6kyu",
-      "seconds": 40
-    },
-    {
-      "id": "kata-4",
-      "name": "Heian Yondan",
-      "spoken": "へいあんよんだん",
-      "categoryId": "kata",
-      "beltId": "5kyu",
-      "seconds": 50
-    },
-    {
-      "id": "kata-5",
-      "name": "Heian Godan",
-      "spoken": "へいあんごだん",
-      "categoryId": "kata",
-      "beltId": "4kyu",
-      "seconds": 50
-    },
-    {
-      "id": "kata-6",
-      "name": "Tekki Shodan",
-      "spoken": "てっきしょだん",
-      "categoryId": "kata",
-      "beltId": "3kyu",
-      "seconds": 50
-    },
-    {
       "id": "f90e5a2c-4693-4ac5-b9fc-5829a2aa9d93",
       "name": "Kata No Hogushi",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
@@ -1106,6 +1058,97 @@
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
       "seconds": 6
+    },
+    {
+      "id": "0558c9ae-d635-49b5-b944-0dcec17885ff",
+      "name": "Fukyugata Ichi",
+      "categoryId": "kata",
+      "beltId": "7kyu",
+      "seconds": 40
+    },
+    {
+      "id": "ad0fceaf-1350-40f8-8223-62dc3d724d68",
+      "name": "Fukyugata Ni",
+      "categoryId": "kata",
+      "beltId": "6kyu",
+      "seconds": 50
+    },
+    {
+      "id": "18cf3ac3-b0e1-4572-972d-2a8f06126a0e",
+      "name": "Kata Seisan",
+      "categoryId": "kata",
+      "beltId": "5kyu",
+      "seconds": 90
+    },
+    {
+      "id": "38549ddb-45f9-4a12-b8a9-4c23b53f1e97",
+      "name": "Kata Ananku",
+      "categoryId": "kata",
+      "beltId": "4kyu",
+      "seconds": 60
+    },
+    {
+      "id": "d53618a0-4ec1-4826-8a91-678276bae5f9",
+      "name": "Kata Wansu",
+      "categoryId": "kata",
+      "beltId": "3kyu",
+      "seconds": 60
+    },
+    {
+      "id": "5e2c8741-7475-482c-80d1-b4b8a99daaad",
+      "name": "Kata Passai",
+      "categoryId": "kata",
+      "beltId": "2kyu",
+      "seconds": 105
+    },
+    {
+      "id": "eea3da88-6927-4902-aedd-6a63ef119182",
+      "name": "Kata Pinan Shodan",
+      "categoryId": "kata",
+      "beltId": "1kyu",
+      "seconds": 60
+    },
+    {
+      "id": "5faeb0e1-f831-4f30-8195-ca43abdf765b",
+      "name": "Kata Naihanchi Shodan",
+      "categoryId": "kata",
+      "beltId": "1kyu",
+      "seconds": 60
+    },
+    {
+      "id": "19710c84-8b1e-46cc-873a-a11369c3a2ee",
+      "name": "Kata Gojushiho",
+      "categoryId": "kata",
+      "beltId": "dan",
+      "seconds": 90
+    },
+    {
+      "id": "83a57f00-4055-4dd5-9ff0-58cf8b5dee62",
+      "name": "Kata Pinan Nidan",
+      "categoryId": "kata",
+      "beltId": "dan",
+      "seconds": 60
+    },
+    {
+      "id": "62822f82-9c57-4792-9758-70f35c67ef20",
+      "name": "Kata Pinan Godan",
+      "categoryId": "kata",
+      "beltId": "dan",
+      "seconds": 60
+    },
+    {
+      "id": "9581e9fd-e155-42f5-ad0e-1c7da845d88f",
+      "name": "Kata Wanchin",
+      "categoryId": "kata",
+      "beltId": "dan",
+      "seconds": 90
+    },
+    {
+      "id": "8ddd6d64-d21f-4dbb-9ccf-113bab88f41b",
+      "name": "Fukyugata San",
+      "categoryId": "kata",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 90
     }
   ]
 }
