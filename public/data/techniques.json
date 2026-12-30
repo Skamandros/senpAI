@@ -127,7 +127,7 @@
       "repetitions": 1,
       "repeatProbability": 0.3,
       "pauseSeconds": 5,
-      "type": "normal"
+      "type": "free"
     }
   ],
   "techniques": [

@@ -226,7 +226,7 @@ test('partner exercises cover every side and partner in the chosen order', async
     const attacks: string[] = []
     const { session, spoken } = setup({
       category: c,
-      durationMs: 3000,
+      durationMs: 15_000,
       onChange: (s) => {
         if (s.phase !== 'work') return
         const attack = `${s.attack!.partner} ${s.attack!.side} ${s.count}`
@@ -234,7 +234,7 @@ test('partner exercises cover every side and partner in the chosen order', async
       },
     })
     await session.run()
-    return { spoken: spoken.slice(4, -2), attacks }
+    return { spoken: spoken.slice(7, -4), attacks }
   }
   const sides = await run(partner('sides'))
   expect(sides.spoken).toEqual(['いち', 'に', 'はんたい', 'いち', 'に', PARTNER, 'いち', 'に', 'はんたい', 'いち', 'に'])
@@ -265,10 +265,34 @@ test('a partner session draws one order and keeps it', async () => {
   })
   await session.run()
   expect(session.order).toBe('alternating')
-  expect(spoken.slice(0, 3)).toEqual([START, ORDER_ANNOUNCEMENTS.alternating.text, YOI])
+  expect(spoken.slice(0, 6)).toEqual([START, ORDER_ANNOUNCEMENTS.alternating.text, 'きをつけ', 'れい', 'かまえ', YOI])
+  expect(spoken.slice(-4)).toEqual(['やめ', 'きをつけ', 'れい', END])
+  expect(spoken.filter((p) => p === 'れい')).toHaveLength(2)
   expect(spoken.filter((p) => p === ORDER_ANNOUNCEMENTS.alternating.text)).toHaveLength(1)
   const sets = spoken.filter((p) => p === 'やめ').length
   expect(sets).toBeGreaterThan(1)
   expect(spoken.filter((p) => p === 'Partnerwechsel.')).toHaveLength(sets)
   expect(spoken).not.toContain('はんたい')
+})
+
+test('a free partner exercise is one round between two greetings', async () => {
+  const { session, spoken, times } = setup({
+    category: { ...category, type: 'free', repetitions: 5 },
+    techniques: [technique('A', { seconds: 60, direction: 'twoSided' })],
+    durationMs: 30_000,
+    pace: 2,
+  })
+  await session.run()
+  expect(spoken).toEqual([START, 'きをつけ', 'れい', 'かまえ', YOI, 'A', 'はじめ', 'やめ', 'きをつけ', 'れい', END])
+  expect(times[7] - times[6]).toBe(60_000)
+})
+
+test('partners also greet each other after skipping the last technique, but not after stopping', async () => {
+  const options = { category: { ...category, type: 'free' as const }, techniques: [technique('A', { seconds: 60 })], durationMs: 30_000 }
+  const skipped = setup(options, [[40_000, (s) => s.skip()]])
+  await skipped.session.run()
+  expect(skipped.spoken.slice(-4)).toEqual(['はじめ', 'きをつけ', 'れい', END])
+  const stopped = setup(options, [[40_000, (s) => s.stop()]])
+  await stopped.session.run()
+  expect(stopped.spoken.at(-1)).toBe('はじめ')
 })

@@ -18,7 +18,8 @@ export type Direction = keyof typeof DIRECTIONS
 
 export const CATEGORY_TYPES = {
   normal: 'Einzelübung',
-  partner: 'Partnerübung',
+  partner: 'Festgelegte Partnerübung',
+  free: 'Freie Partnerübung',
   kata: 'Kata',
 } as const
 export type CategoryType = keyof typeof CATEGORY_TYPES
@@ -39,7 +40,7 @@ export interface Category {
   type?: CategoryType
   /** For partner exercises: how likely a session uses each order, in percent. Without it, all are about equally likely. */
   orderChances?: Record<PartnerOrder, number>
-  /** Repetitions per side and direction in one set. 1 means "no counting". Ignored for Kata, which have one. */
+  /** Repetitions per side and direction in one set. 1 means "no counting". Ignored for Kata and free partner exercises, which have one. */
   repetitions: number
   /** Suggested chance (0 to MAX_REPEAT) that another set of the same technique follows. */
   repeatProbability: number
@@ -106,13 +107,18 @@ export function pickOrder(category: Category, random: number): PartnerOrder {
 
 /** How far one count goes. Partners who change sides after each attack count both sides together. */
 export function countOf(category: Category, order?: PartnerOrder): number {
-  if (category.type === 'kata') return 1
+  if (category.type === 'kata' || category.type === 'free') return 1
   return category.type === 'partner' && order === 'alternating' ? category.repetitions * 2 : category.repetitions
 }
 
 /** The highest number that a session of this category can need. */
 export function highestCount(category: Category): number {
   return countOf(category, orderChances(category).alternating > 0 ? 'alternating' : undefined)
+}
+
+/** Partners greet each other at the start and the end of the session. */
+export function hasPartner(category: Category): boolean {
+  return category.type === 'partner' || category.type === 'free'
 }
 
 /** Partner exercises and Kata have their own sequence, so the direction does not apply to them. */
