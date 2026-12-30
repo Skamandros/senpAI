@@ -71,7 +71,7 @@
       "repeatProbability": 0.3,
       "pauseSeconds": 3,
       "spoken": "じゅんびうんどう",
-      "targetSeconds": 60
+      "targetSeconds": 45
     },
     {
       "id": "kihon",
@@ -265,7 +265,7 @@
       "name": "Koshi No Kaiten",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 1
+      "seconds": 1.5
     },
     {
       "id": "d5391773-0b59-43c1-86ac-120414428e0c",
@@ -300,7 +300,7 @@
       "name": "Kobushi No Ude Tate Fuse",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 0.5
+      "seconds": 1
     },
     {
       "id": "6526143e-74a6-48fe-b0d8-2df58313ba48",
@@ -314,14 +314,14 @@
       "name": "Mae Geri No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 0.5
+      "seconds": 1
     },
     {
       "id": "9b6ceb2c-53af-4af2-acf0-06a3e6522426",
       "name": "Hiza Age No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 0.5
+      "seconds": 1
     },
     {
       "id": "380aad42-1405-4c21-a24c-d54f7b41d03c",
