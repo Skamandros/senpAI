@@ -101,6 +101,14 @@
       }
     },
     {
+      "id": "kata",
+      "name": "Kata",
+      "repetitions": 1,
+      "repeatProbability": 0.8,
+      "pauseSeconds": 5,
+      "type": "kata"
+    },
+    {
       "id": "kumite-waza",
       "name": "Kumite Waza",
       "repetitions": 4,
@@ -114,12 +122,12 @@
       }
     },
     {
-      "id": "kata",
-      "name": "Kata",
+      "id": "99389eab-1871-46fa-b228-2416622123ab",
+      "name": "Jiyu Kumite",
       "repetitions": 1,
-      "repeatProbability": 0.8,
+      "repeatProbability": 0.3,
       "pauseSeconds": 5,
-      "type": "kata"
+      "type": "normal"
     }
   ],
   "techniques": [
@@ -215,38 +223,29 @@
     },
     {
       "id": "kumite-waza-1",
-      "name": "Kizami Zuki",
+      "name": "Kizami Tsuki",
       "spoken": "きざみづき",
       "categoryId": "kumite-waza",
-      "beltId": "8kyu",
+      "beltId": "7kyu",
       "seconds": 2,
       "direction": "twoSided"
     },
     {
       "id": "kumite-waza-2",
-      "name": "Gyaku Zuki",
+      "name": "Gyaku Tsuki",
       "spoken": "ぎゃくづき",
       "categoryId": "kumite-waza",
-      "beltId": "8kyu",
+      "beltId": "7kyu",
       "seconds": 2,
       "direction": "twoSided"
     },
     {
       "id": "kumite-waza-3",
-      "name": "Kizami Zuki, Gyaku Zuki",
+      "name": "Kizami Tsuki, Gyaku Tsuki",
       "spoken": "きざみづき、ぎゃくづき",
       "categoryId": "kumite-waza",
-      "beltId": "7kyu",
-      "seconds": 3,
-      "direction": "twoSided"
-    },
-    {
-      "id": "kumite-waza-4",
-      "name": "Uraken Uchi",
-      "spoken": "うらけんうち",
-      "categoryId": "kumite-waza",
       "beltId": "6kyu",
-      "seconds": 2.5,
+      "seconds": 3,
       "direction": "twoSided"
     },
     {
@@ -1174,6 +1173,20 @@
       "categoryId": "zenshin-kotai",
       "beltId": "dan",
       "seconds": 3
+    },
+    {
+      "id": "5cc9f2d3-d9e6-4311-8a0f-aa84e1518c70",
+      "name": "Kizami Tsuki, Gyaku Tsuki, Mae Geri",
+      "categoryId": "kumite-waza",
+      "beltId": "5kyu",
+      "seconds": 4
+    },
+    {
+      "id": "97fc0882-9fcf-4381-9836-e7adfe0126aa",
+      "name": "Jiyu Kumite",
+      "categoryId": "99389eab-1871-46fa-b228-2416622123ab",
+      "beltId": "4kyu",
+      "seconds": 30
     }
   ]
 }
