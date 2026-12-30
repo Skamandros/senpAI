@@ -61,10 +61,12 @@ test('two sides get the full count each', async () => {
   expect(spoken.slice(3, -1)).toEqual(['いち', 'に', 'はんたい', 'いち', 'に', 'やめ'])
 })
 
-test('mawate gets the full count in both directions', async () => {
-  const { session, spoken } = setup({ techniques: [technique('A', { direction: 'mawate' })] })
+test('mawate gets the full count in both directions and turns once more before the end', async () => {
+  const { session, spoken, times } = setup({ techniques: [technique('A', { direction: 'mawate' })] })
   await session.run()
-  expect(spoken.slice(3, -1)).toEqual(['いち', 'に', 'まわって', 'いち', 'に', 'やめ'])
+  expect(spoken.slice(3, -1)).toEqual(['いち', 'に', 'まわって', 'いち', 'に', 'まわって', 'やめ'])
+  // 500 ms for speaking, then a short pause.
+  expect(times[9] - times[8]).toBe(2000)
 })
 
 test('zenshin kotai counts forwards and backwards', async () => {
