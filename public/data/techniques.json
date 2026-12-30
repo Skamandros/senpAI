@@ -439,21 +439,21 @@
       "id": "201761bc-57ca-41e6-b0ed-2dd5ef433ea2",
       "name": "Yoko Tsuki",
       "categoryId": "kihon",
-      "beltId": "3kyu",
+      "beltId": "2kyu",
       "seconds": 1
     },
     {
       "id": "ae9e4c0d-dd1b-4a0f-8fa1-6e2795c179d9",
       "name": "Ushiro Tsuki",
       "categoryId": "kihon",
-      "beltId": "3kyu",
+      "beltId": "2kyu",
       "seconds": 1
     },
     {
       "id": "63fbf9f0-b5bd-425b-b0b1-b7af2153b5e3",
       "name": "Sonoba Tsuki",
       "categoryId": "kihon",
-      "beltId": "3kyu",
+      "beltId": "1kyu",
       "seconds": 1
     },
     {
@@ -539,7 +539,7 @@
       "id": "422a9178-eee5-4470-bc27-89e90aa882e0",
       "name": "Shuto Uke, Mae Geri",
       "categoryId": "kihon",
-      "beltId": "3kyu",
+      "beltId": "1kyu",
       "seconds": 2
     },
     {
@@ -773,7 +773,7 @@
       "id": "a037ae20-189f-4e45-9843-aa413737a08e",
       "name": "Gyaku Tsuki, Yoko Geri, Renzoku Chudan Tsuki",
       "categoryId": "zenshin-kotai",
-      "beltId": "3kyu",
+      "beltId": "1kyu",
       "seconds": 5,
       "direction": "mawate"
     },
@@ -789,30 +789,22 @@
       "id": "42dc4521-d76f-42f1-8e8f-0a3f07be436a",
       "name": "Mikasuki Geri, Yoko Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "3kyu",
+      "beltId": "1kyu",
       "seconds": 4.5,
       "direction": "mawate"
-    },
-    {
-      "id": "02b9fde2-4d1c-47f8-9d8a-56602cc3bb72",
-      "name": "Tai Sabaki No Undo",
-      "categoryId": "zenshin-kotai",
-      "beltId": "3kyu",
-      "seconds": 3,
-      "direction": "twoSided"
     },
     {
       "id": "3373a44c-c330-48cb-b553-1f64b3b3e010",
       "name": "Kinniku Gatame",
       "categoryId": "zenshin-kotai",
-      "beltId": "3kyu",
+      "beltId": "2kyu",
       "seconds": 3
     },
     {
       "id": "a829052b-b333-4f5b-9548-58a3e963e8e5",
       "name": "Kaiten Ushiro Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "3kyu",
+      "beltId": "2kyu",
       "seconds": 4,
       "direction": "mawate"
     },
@@ -958,6 +950,22 @@
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "7kyu",
       "seconds": 6
+    },
+    {
+      "id": "d7e05264-2601-47cf-8ca8-693405888210",
+      "name": "Tai Sabaki No Undo",
+      "categoryId": "kihon",
+      "beltId": "2kyu",
+      "seconds": 4,
+      "direction": "twoSided"
+    },
+    {
+      "id": "8b9b3fc5-6e67-4808-ba2c-bc1fca6ec694",
+      "name": "Kaiten Yoko Geri",
+      "categoryId": "kihon",
+      "beltId": "2kyu",
+      "seconds": 4,
+      "direction": "twoSided"
     }
   ]
 }
