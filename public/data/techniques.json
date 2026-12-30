@@ -943,7 +943,7 @@
       "name": "Chudan Soto Uke, Chudan Tsuki",
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "7kyu",
-      "seconds": 2
+      "seconds": 5
     },
     {
       "id": "648cf2f2-1b3e-48b8-9ebd-ef2093691041",
@@ -967,6 +967,146 @@
       "beltId": "2kyu",
       "seconds": 4,
       "direction": "twoSided"
+    },
+    {
+      "id": "6de2f51d-0997-47cf-90c5-43b02b245b3e",
+      "name": "Ryote Uchi Uke, Uraken",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "6kyu",
+      "seconds": 6
+    },
+    {
+      "id": "4440bb0b-a2e9-4b29-9d2e-68860748513e",
+      "name": "Shuto Uke, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "6kyu",
+      "seconds": 6
+    },
+    {
+      "id": "112fc1f2-6b2b-4248-a605-f12b439359cf",
+      "name": "Nagashi Uke, Yoko Geri",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "6kyu",
+      "seconds": 6
+    },
+    {
+      "id": "88e1a2fa-4eea-4a73-9dbf-d521a381994a",
+      "name": "Nagashi Uke, Mawashi Geri",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "5kyu",
+      "seconds": 6
+    },
+    {
+      "id": "1d3a481e-6109-4ba4-8cde-99d444a980fd",
+      "name": "Ryote Uchi Uke, Hiji Uchi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "5kyu",
+      "seconds": 6
+    },
+    {
+      "id": "a9b032b1-a9a7-4e0a-8760-b2368e5beffa",
+      "name": "Kake Uke, Mae Geri, Hiji Uchi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "5kyu",
+      "seconds": 6
+    },
+    {
+      "id": "917fd818-c960-4157-bbb3-687993daa69f",
+      "name": "Jodan Uke, Hiji Uchi, Mawashi Hiji Uchi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "4kyu",
+      "seconds": 6
+    },
+    {
+      "id": "cd29b2fe-ef23-4e73-b021-80ab4e91bf71",
+      "name": "Shuto Uke, Hiji Uchi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "4kyu",
+      "seconds": 6
+    },
+    {
+      "id": "95301782-2974-4c54-9471-873b645790ab",
+      "name": "Nagashi Uke, Hiji Kokegi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "1kyu",
+      "seconds": 6
+    },
+    {
+      "id": "92ef4902-63fe-4427-9090-e0480b6de368",
+      "name": "Ryote Soto Uke, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "3kyu",
+      "seconds": 6
+    },
+    {
+      "id": "5652fe3e-f290-4162-a4c0-6253da4a8223",
+      "name": "Juji Uke, Hiza Uchi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "3kyu",
+      "seconds": 6
+    },
+    {
+      "id": "df0c03a6-bfe1-4f82-80a1-b7a96806bb56",
+      "name": "Juji Osae Uke, Uraken",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "1kyu",
+      "seconds": 5
+    },
+    {
+      "id": "e10bfb8b-2239-4474-9ce6-da8be6e82e12",
+      "name": "Shuto Uke, Ude Osae, Uraken",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "2kyu",
+      "seconds": 6
+    },
+    {
+      "id": "87f1d318-2eef-4987-ac12-d60c86686378",
+      "name": "Nagashi Uke, Kin Uchi",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "2kyu",
+      "seconds": 5
+    },
+    {
+      "id": "d82199a0-cd8b-4224-881e-4f399be17b05",
+      "name": "Ryote Kake Uke, Ude Gatame",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "1kyu",
+      "seconds": 6
+    },
+    {
+      "id": "12854986-75e4-4c71-9476-8e5efc97ec96",
+      "name": "Juji Uke, Ude Gatame",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "dan",
+      "seconds": 6
+    },
+    {
+      "id": "9fcc6a34-b0a8-49bb-832d-f7ecb3b10ff3",
+      "name": "Juji Uke, Tekubi Gatame",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "dan",
+      "seconds": 6
+    },
+    {
+      "id": "b042ac1f-e910-4d65-ab54-ee5f51c29096",
+      "name": "Hirate Uke, Chudan Tsuki",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "dan",
+      "seconds": 5
+    },
+    {
+      "id": "06d57345-363f-4d5a-9886-25e453c47d80",
+      "name": "Ashi Sukui, Kinteki Geri",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 6
+    },
+    {
+      "id": "9dfe9877-36d0-43d5-ba02-37fdf5c915ed",
+      "name": "Ashi Barai, Yoko Geri",
+      "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 6
     }
   ]
 }
