@@ -178,7 +178,7 @@
     },
     {
       "id": "kihon-7",
-      "name": "Gyaku Zuki",
+      "name": "Gyaku Tsuki",
       "spoken": "ぎゃくづき",
       "categoryId": "kihon",
       "beltId": "7kyu",
@@ -567,28 +567,32 @@
       "name": "Jodan Uke",
       "categoryId": "zenshin-kotai",
       "beltId": "8kyu",
-      "seconds": 1.5
+      "seconds": 1.5,
+      "buildsOn": "35d63b62-d4eb-4834-a77f-b4c3935c86db"
     },
     {
       "id": "4cec4481-576e-4d40-813b-1d663fb85ac4",
       "name": "Chudan Uke",
       "categoryId": "zenshin-kotai",
       "beltId": "8kyu",
-      "seconds": 1.5
+      "seconds": 1.5,
+      "buildsOn": "35d63b62-d4eb-4834-a77f-b4c3935c86db"
     },
     {
       "id": "3d2e0ee5-daae-484f-82d4-3fb54c6ef2e2",
       "name": "Gedan Barai",
       "categoryId": "zenshin-kotai",
       "beltId": "8kyu",
-      "seconds": 1.5
+      "seconds": 1.5,
+      "buildsOn": "35d63b62-d4eb-4834-a77f-b4c3935c86db"
     },
     {
       "id": "2177f65b-b607-440c-b332-bf1c5ad0b214",
       "name": "Uchi Uke",
       "categoryId": "zenshin-kotai",
       "beltId": "8kyu",
-      "seconds": 1.5
+      "seconds": 1.5,
+      "buildsOn": "35d63b62-d4eb-4834-a77f-b4c3935c86db"
     },
     {
       "id": "32d205ab-51da-48ac-b3a9-c158265576d9",
@@ -619,14 +623,16 @@
       "name": "Migi Jodan Tsuki, Hidari Chudan Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2
+      "seconds": 2,
+      "buildsOn": "4a564ae4-9b67-415a-86f4-5279d573efd7"
     },
     {
       "id": "6560a23c-f33a-493c-bd57-c6ad1505ef47",
       "name": "Hidari Jodan Tsuki, Migi Chudan Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2
+      "seconds": 2,
+      "buildsOn": "4a564ae4-9b67-415a-86f4-5279d573efd7"
     },
     {
       "id": "7c7266bb-7336-40fe-a892-b1b4c7c6c163",
@@ -896,28 +902,32 @@
       "name": "Jodan Uke, Chudan Tsuki",
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "7kyu",
-      "seconds": 5
+      "seconds": 5,
+      "buildsOn": "e2a58437-91a6-4cc3-8dfa-ce648fa3c521"
     },
     {
       "id": "08dde69b-c670-4039-be60-0c1390327d06",
       "name": "Chudan Uke, Chudan Tsuki",
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "7kyu",
-      "seconds": 5
+      "seconds": 5,
+      "buildsOn": "018fdd1e-d20d-4355-94da-bd0e7be82e66"
     },
     {
       "id": "38d85df4-5334-41cd-8c6f-47eb033be60c",
       "name": "Gedan Barai, Chudan Tsuki",
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "7kyu",
-      "seconds": 5
+      "seconds": 5,
+      "buildsOn": "8dd86201-fd43-4b76-bcdb-086a9647533b"
     },
     {
       "id": "65cac765-464c-4f4e-a4bb-460e9a1abaf7",
       "name": "Chudan Soto Uke, Chudan Tsuki",
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "7kyu",
-      "seconds": 5
+      "seconds": 5,
+      "buildsOn": "e4377933-bb37-4b98-a868-e21c0eecd24f"
     },
     {
       "id": "648cf2f2-1b3e-48b8-9ebd-ef2093691041",
@@ -989,7 +999,8 @@
       "name": "Jodan Uke, Hiji Uchi, Mawashi Hiji Uchi",
       "categoryId": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
       "beltId": "4kyu",
-      "seconds": 6
+      "seconds": 6,
+      "buildsOn": "4d7f6617-4f86-44ea-b673-b1632d7df935"
     },
     {
       "id": "cd29b2fe-ef23-4e73-b021-80ab4e91bf71",
