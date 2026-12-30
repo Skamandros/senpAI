@@ -164,7 +164,7 @@
       "spoken": "まえげり",
       "categoryId": "kihon",
       "beltId": "8kyu",
-      "seconds": 2.5,
+      "seconds": 2,
       "direction": "twoSided"
     },
     {
@@ -223,7 +223,7 @@
       "name": "Oi Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2,
+      "seconds": 1.5,
       "direction": "mawate"
     },
     {
@@ -393,7 +393,7 @@
       "name": "Yoko Uraken",
       "categoryId": "kihon",
       "beltId": "7kyu",
-      "seconds": 1.5
+      "seconds": 2
     },
     {
       "id": "5e7b1ae2-3e06-49dd-a7fa-f9cf19cf0d3e",
@@ -529,14 +529,6 @@
       "categoryId": "kihon",
       "beltId": "9kyu",
       "seconds": 2
-    },
-    {
-      "id": "6d09b7a4-550b-4fe9-aa53-42e8df603412",
-      "name": "Yoko Geri, Kekomi",
-      "categoryId": "kihon",
-      "beltId": "8kyu",
-      "seconds": 2.5,
-      "direction": "twoSided"
     },
     {
       "id": "3006cc98-00be-44f6-a45d-6693a88aa6d7",
