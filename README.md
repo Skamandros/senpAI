@@ -13,6 +13,10 @@ All phrases are recorded, so they sound the same and equally loud on every phone
 
 Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voicevox_vvm) require this credit wherever the recordings are used.
 
+### Exam program
+
+Instead of one category, a training can go through all of them ("Prüfungsprogramm"). It has every technique that is new for the chosen belt, and a random share of those from earlier belts, each once. With an odd number of people, partner exercises are left out. The app plays the program through on a simulated clock (`planSchedule`) to show how long it takes.
+
 ### Category types
 
 - **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai.
@@ -20,7 +24,7 @@ Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voi
 - **Freie Partnerübung**: one round for the duration of the technique, without counting or changes. The training speed does not apply.
 - **Kata**: "Ki o tsuke", "Rei", "Kamae" and "Hajime" come before each Kata.
 
-Sessions with a partner start with "Ki o tsuke", "Otagai ni rei", "Kamae" and end with "Ki o tsuke", "Otagai ni rei".
+Categories with a partner start with "Ki o tsuke", "Otagai ni rei", "Kamae" and end with "Ki o tsuke", "Otagai ni rei".
 
 ## Hosting
 

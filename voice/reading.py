@@ -14,7 +14,7 @@ E_ROW = "エケセテネヘメレゲゼデベペ"
 KATA_RANK = re.compile(r"^(.*?)(ショ|ニ|サン|ヨン|ゴ)ダン$")
 
 
-# Commands whose accent is known.
+# Commands and categories whose accent is known.
 ACCENTS = {
     "ようい": "ヨ'オイ",
     "もういっかい": "モオイッカ'イ",
@@ -23,6 +23,9 @@ ACCENTS = {
     "れい": "レ'エ",
     "おたがいにれい": "オタガイニ'/レ'エ",
     "かまえ": "カマ'エ",
+    "じゅんびうんどう": "ジュンビウ'ンドオ",
+    "きほんれんしゅう": "キホンレ'ンシュウ",
+    "かた": "カタ'",
 }
 
 

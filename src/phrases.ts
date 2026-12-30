@@ -11,11 +11,11 @@ import {
   KI_O_TSUKE,
   KOTAI,
   MAWATE,
+  namePhrase,
   ORDER_ANNOUNCEMENTS,
   OTAGAI_NI_REI,
   PARTNER_CHANGE,
   REI,
-  techniquePhrase,
   VOICE_TEST,
   VOICE_TEST_GERMAN,
   YAME,
@@ -33,7 +33,7 @@ export function japanesePhrases(catalog: Catalog): string[] {
     ...new Set([
       ...[YOI, HAJIME, HANTAI, YAME, AGAIN, BREATHE, MAWATE, KOTAI, KI_O_TSUKE, REI, OTAGAI_NI_REI, KAMAE, VOICE_TEST].map((p) => p.text),
       ...numbers(catalog),
-      ...catalog.techniques.map((t) => techniquePhrase(t).text),
+      ...[...catalog.categories, ...catalog.techniques].map((x) => namePhrase(x).text),
     ]),
   ]
 }

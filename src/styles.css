@@ -58,11 +58,14 @@ input[type='color'] { width: 48px; height: 48px; padding: 4px; border: 1px solid
 .hint { color: var(--muted); font-size: 0.95rem; }
 .field { display: grid; gap: 0.35rem; }
 .field > span { display: flex; justify-content: space-between; gap: 1rem; }
+.total { font-size: 1.15rem; }
+.total strong { white-space: nowrap; }
 .quiet { justify-self: center; padding: 0.5rem; color: var(--muted); }
 .credit { justify-self: center; color: var(--muted); font-size: 0.85rem; }
 .voice { display: grid; gap: 0.5rem; }
 
 .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choices + .hint { margin-top: 0.5rem; }
 .choice { position: relative; }
 .choice input, .belt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .choice span {

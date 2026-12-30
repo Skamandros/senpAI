@@ -1,6 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { beltBackground, countOf, directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog, type Category } from './model'
-import { MIN_AFTER_BREAK_MS, TrainingSession, VOICE_TEST, VOICE_TEST_GERMAN, type LogEntry, type SessionState } from './session'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { beltBackground, countOf, directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog } from './model'
+import { buildProgram, drawProgram, type Program } from './program'
+import {
+  MIN_AFTER_BREAK_MS,
+  planSchedule,
+  TrainingSession,
+  VOICE_TEST,
+  VOICE_TEST_GERMAN,
+  type LogEntry,
+  type Schedule,
+  type SessionState,
+} from './session'
 import { MAX_SPEED, MIN_SPEED, paceOf } from './speed'
 import { SpeedSlider } from './SpeedSlider'
 import { appSpeaker as speaker, hasJapaneseVoice, speechSupported } from './speech'
@@ -12,9 +22,14 @@ const BREAK_INTERVALS = [0, 3, 5, 10, 15, 20]
 const BREAK_SECONDS = [30, 60, 90, 120, 180, 300]
 
 interface Setup {
+  mode: 'category' | 'program'
   categoryId: string
   beltId: string
   minutes: number
+  /** For the exam program: techniques of earlier belts, in percent. */
+  completeness: number
+  /** For the exam program: whether the number of people is odd. */
+  odd: boolean
   /** In percent of the exam speed. */
   speed: number
   breakEvery: number
@@ -28,6 +43,9 @@ function initialSetup(catalog: Catalog): Setup {
   const saved = load<Partial<Setup> & { pace?: number }>('setup')
   const savedSpeed = saved?.speed ?? (saved?.pace ? 100 / saved.pace : MAX_SPEED)
   return {
+    mode: saved?.mode === 'program' ? 'program' : 'category',
+    completeness: saved?.completeness ?? 50,
+    odd: saved?.odd ?? false,
     categoryId: (catalog.categories.find((c) => c.id === saved?.categoryId) ?? catalog.categories[0])?.id ?? '',
     beltId: (catalog.belts.find((b) => b.id === saved?.beltId) ?? catalog.belts[0])?.id ?? '',
     minutes: DURATIONS.includes(saved?.minutes ?? 0) ? saved!.minutes! : 15,
@@ -41,6 +59,14 @@ function initialSetup(catalog: Catalog): Setup {
 function formatTime(ms: number): string {
   const s = Math.ceil(ms / 1000)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** Rounded to minutes. */
+function formatDuration(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours > 0 && `${hours} Std.`, (rest > 0 || hours === 0) && `${rest} Min.`].filter(Boolean).join(' ')
 }
 
 /** Keeps the screen on while `active`. The browser drops the lock whenever the app is hidden. */
@@ -74,6 +100,8 @@ export function Training({ catalog }: { catalog: Catalog }) {
   const [state, setState] = useState<SessionState>()
   const [log, setLog] = useState<LogEntry[]>()
   const session = useRef<TrainingSession>(undefined)
+  const [draw, setDraw] = useState(() => drawProgram(catalog))
+  const [schedule, setSchedule] = useState<Schedule & { program: Program; timing: object }>()
 
   const running = state !== undefined && log === undefined
   useWakeLock(running)
@@ -88,6 +116,32 @@ export function Training({ catalog }: { catalog: Catalog }) {
     }
   }, [])
 
+  const { mode, beltId, completeness, odd, speed, breakEvery, breakSeconds } = setup
+  const program = useMemo(() => buildProgram(catalog, { beltId, completeness, odd }, draw), [catalog, beltId, completeness, odd, draw])
+  const timing = useMemo(
+    () => ({
+      pace: paceOf(speed),
+      breaks: breakEvery > 0 ? { everyMs: breakEvery * 60_000, lengthMs: breakSeconds * 1000 } : undefined,
+    }),
+    [speed, breakEvery, breakSeconds],
+  )
+  useEffect(() => {
+    if (mode !== 'program' || program.blocks.length === 0) return
+    let outdated = false
+    const plan = async () => {
+      const next = await planSchedule({ program: program.blocks, ...timing }, (phrase) => speaker.lengthOf(phrase))
+      if (!outdated) setSchedule({ ...next, program, timing })
+    }
+    void plan()
+    // The recordings tell how long the announcements really take.
+    void speaker.loaded.then(() => {
+      if (!outdated) void plan()
+    })
+    return () => {
+      outdated = true
+    }
+  }, [mode, program, timing])
+
   const change = (part: Partial<Setup>) => {
     const next = { ...setup, ...part }
     setSetup(next)
@@ -99,24 +153,21 @@ export function Training({ catalog }: { catalog: Catalog }) {
   const techniques = eligibleTechniques(catalog, setup.categoryId, setup.beltId)
   const repeatProbability = Math.min(setup.repeat[category.id] ?? category.repeatProbability, MAX_REPEAT)
 
+  const isProgram = mode === 'program'
+  const nothing = isProgram ? program.blocks.length === 0 : techniques.length === 0
+
   const start = () => {
-    const next = new TrainingSession({
-      category,
-      techniques,
-      durationMs: setup.minutes * 60_000,
-      repeatProbability,
-      pace: paceOf(setup.speed),
-      breaks: setup.breakEvery > 0 ? { everyMs: setup.breakEvery * 60_000, lengthMs: setup.breakSeconds * 1000 } : undefined,
-      speaker,
-      onChange: setState,
-    })
+    const common = { ...timing, speaker, onChange: setState }
+    const next = isProgram
+      ? new TrainingSession({ ...common, program: program.blocks, schedule: schedule! })
+      : new TrainingSession({ ...common, category, techniques, durationMs: setup.minutes * 60_000, repeatProbability })
     session.current = next
     speaker.unlock()
     setLog(undefined)
     void next.run().then(() => setLog(next.log))
   }
 
-  if (running) return <Running session={session.current!} state={state} category={category} />
+  if (running) return <Running session={session.current!} state={state} />
 
   if (log) {
     return (
@@ -129,7 +180,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
             {log.map((entry, i) => (
               <li key={i}>
                 <span>{entry.technique.name}</span>
-                <span>{entry.sets === 1 ? '1 Satz' : `${entry.sets} Sätze`}</span>
+                {!isProgram && <span>{entry.sets === 1 ? '1 Satz' : `${entry.sets} Sätze`}</span>}
               </li>
             ))}
           </ol>
@@ -139,6 +190,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
           onClick={() => {
             setLog(undefined)
             setState(undefined)
+            setDraw(drawProgram(catalog))
           }}
         >
           Fertig
@@ -152,16 +204,31 @@ export function Training({ catalog }: { catalog: Catalog }) {
       <h1 className="brand">SenpAI</h1>
 
       <fieldset>
-        <legend>Kategorie</legend>
+        <legend>Training</legend>
         <div className="choices">
-          {catalog.categories.map((c) => (
-            <label key={c.id} className="choice">
-              <input type="radio" name="category" checked={c.id === category.id} onChange={() => change({ categoryId: c.id })} />
-              <span>{c.name}</span>
+          {(['category', 'program'] as const).map((m) => (
+            <label key={m} className="choice">
+              <input type="radio" name="mode" checked={m === mode} onChange={() => change({ mode: m })} />
+              <span>{m === 'category' ? 'Kategorie' : 'Prüfungsprogramm'}</span>
             </label>
           ))}
         </div>
+        {isProgram && <p className="hint">Alle Kategorien nacheinander, jede Technik einmal und ohne weiteren Satz.</p>}
       </fieldset>
+
+      {!isProgram && (
+        <fieldset>
+          <legend>Kategorie</legend>
+          <div className="choices">
+            {catalog.categories.map((c) => (
+              <label key={c.id} className="choice">
+                <input type="radio" name="category" checked={c.id === category.id} onChange={() => change({ categoryId: c.id })} />
+                <span>{c.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <fieldset>
         <legend>Gürtel</legend>
@@ -173,25 +240,66 @@ export function Training({ catalog }: { catalog: Catalog }) {
             </label>
           ))}
         </div>
-        <p className="hint">
-          Bis {catalog.belts.find((b) => b.id === setup.beltId)?.name}:{' '}
-          {techniques.length === 1 ? '1 Technik' : `${techniques.length} Techniken`}
-        </p>
+        {!isProgram && (
+          <p className="hint">
+            Bis {catalog.belts.find((b) => b.id === setup.beltId)?.name}:{' '}
+            {techniques.length === 1 ? '1 Technik' : `${techniques.length} Techniken`}
+          </p>
+        )}
+        {isProgram && <p className="hint">{catalog.belts.find((b) => b.id === beltId)?.name}</p>}
       </fieldset>
 
-      <fieldset>
-        <legend>Dauer in Minuten</legend>
-        <div className="choices">
-          {DURATIONS.map((m) => (
-            <label key={m} className="choice">
-              <input type="radio" name="duration" checked={m === setup.minutes} onChange={() => change({ minutes: m })} />
-              <span>{m}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!isProgram && (
+        <fieldset>
+          <legend>Dauer in Minuten</legend>
+          <div className="choices">
+            {DURATIONS.map((m) => (
+              <label key={m} className="choice">
+                <input type="radio" name="duration" checked={m === setup.minutes} onChange={() => change({ minutes: m })} />
+                <span>{m}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
-      {category.type !== 'free' && <SpeedSlider value={setup.speed} onChange={(speed) => change({ speed })} />}
+      {isProgram && (
+        <>
+          <label className="field">
+            <span>
+              Vollständigkeit <output>{completeness} %</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={completeness}
+              disabled={program.earlierTotal === 0}
+              aria-describedby="program-size"
+              onChange={(e) => change({ completeness: Number(e.target.value) })}
+            />
+            <small className="hint" id="program-size">
+              {program.fresh === 1 ? '1 neue Technik' : `${program.fresh} neue Techniken`} für diesen Gürtel
+              {program.earlierTotal > 0 && `, dazu ${program.earlier} von ${program.earlierTotal} aus früheren Gürteln`}.
+            </small>
+          </label>
+          <fieldset>
+            <legend>Anzahl der Trainierenden</legend>
+            <div className="choices">
+              {[false, true].map((o) => (
+                <label key={String(o)} className="choice">
+                  <input type="radio" name="odd" checked={o === odd} onChange={() => change({ odd: o })} />
+                  <span>{o ? 'Ungerade' : 'Gerade'}</span>
+                </label>
+              ))}
+            </div>
+            {odd && <p className="hint">Partnerübungen werden ausgelassen.</p>}
+          </fieldset>
+        </>
+      )}
+
+      {(isProgram || category.type !== 'free') && <SpeedSlider value={setup.speed} onChange={(speed) => change({ speed })} />}
 
       <fieldset>
         <legend>Atempause</legend>
@@ -223,31 +331,42 @@ export function Training({ catalog }: { catalog: Catalog }) {
         </div>
         {setup.breakEvery > 0 && (
           <p className="hint">
-            {setup.minutes * 60 > setup.breakEvery * 60 + setup.breakSeconds + MIN_AFTER_BREAK_MS / 1000
+            {isProgram || setup.minutes * 60 > setup.breakEvery * 60 + setup.breakSeconds + MIN_AFTER_BREAK_MS / 1000
               ? 'Die Pausen zählen zur Dauer des Trainings.'
               : 'Dieses Training ist zu kurz für eine Pause.'}
           </p>
         )}
       </fieldset>
 
-      <label className="field">
-        <span>
-          Chance auf einen weiteren Satz <output>{Math.round(repeatProbability * 100)} %</output>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={MAX_REPEAT * 100}
-          step={5}
-          value={Math.round(repeatProbability * 100)}
-          onChange={(e) => change({ repeat: { ...setup.repeat, [category.id]: Number(e.target.value) / 100 } })}
-        />
-      </label>
+      {!isProgram && (
+        <label className="field">
+          <span>
+            Chance auf einen weiteren Satz <output>{Math.round(repeatProbability * 100)} %</output>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={MAX_REPEAT * 100}
+            step={5}
+            value={Math.round(repeatProbability * 100)}
+            onChange={(e) => change({ repeat: { ...setup.repeat, [category.id]: Number(e.target.value) / 100 } })}
+          />
+        </label>
+      )}
 
-      <button className="primary" disabled={techniques.length === 0} onClick={start}>
+      {isProgram && !nothing && schedule && (
+        <p className="total">
+          Dauer des Trainings: <strong>etwa {formatDuration(schedule.totalMs)}</strong>
+        </p>
+      )}
+      <button className="primary" disabled={nothing || (isProgram && (schedule?.program !== program || schedule.timing !== timing))} onClick={start}>
         Training starten
       </button>
-      {techniques.length === 0 && <p className="hint">Für diesen Gürtel gibt es in {category.name} noch keine Technik.</p>}
+      {nothing && (
+        <p className="hint">
+          {isProgram ? 'Für diese Auswahl gibt es keine Techniken.' : `Für diesen Gürtel gibt es in ${category.name} noch keine Technik.`}
+        </p>
+      )}
 
       <VoiceTest />
       <a className="quiet" href="#verwalten">
@@ -283,7 +402,8 @@ function VoiceTest() {
   )
 }
 
-function Running({ session, state, category }: { session: TrainingSession; state: SessionState; category: Category }) {
+function Running({ session, state }: { session: TrainingSession; state: SessionState }) {
+  const { category, techniqueCount } = session
   const [remaining, setRemaining] = useState(() => session.remainingMs())
   useEffect(() => {
     const timer = setInterval(() => setRemaining(session.remainingMs()), 250)
@@ -294,6 +414,7 @@ function Running({ session, state, category }: { session: TrainingSession; state
   const breakRemaining = session.breakRemainingMs()
   let big = ''
   if (paused) big = 'Pause'
+  else if (phase === 'category') big = category.name
   else if (phase === 'yoi') big = 'Yoi'
   else if (phase === 'ready') big = 'Bereit'
   else if (phase === 'rest') big = 'Yame'
@@ -310,20 +431,26 @@ function Running({ session, state, category }: { session: TrainingSession; state
 
   let title = technique?.name
   if (phase === 'start') title = 'Das Training beginnt'
+  else if (phase === 'category') title = 'Nächste Kategorie'
   else if (!technique && (phase === 'kiotsuke' || phase === 'otagainirei' || phase === 'kamae')) title = 'Gruß zum Partner'
   else if (phase === 'yoi') title = 'Nächste Technik'
   else if (phase === 'break') title = 'Shin Kokyū'
 
   return (
     <main className="running">
-      <p className="time">{remaining > 0 ? formatTime(remaining) : 'Letzter Satz'}</p>
+      <p className="time">{remaining > 0 || techniqueCount ? formatTime(remaining) : 'Letzter Satz'}</p>
       <div className="now">
         <h1>{title}</h1>
         <p className={/^\d+$/.test(big) ? 'count' : 'cue'}>{big}</p>
+        {techniqueCount && technique && (
+          <p className="detail">
+            {category.name} · Technik {session.starts.length} von {techniqueCount}
+          </p>
+        )}
         <p className="detail">
           {technique &&
             [
-              `Satz ${set}`,
+              !techniqueCount && `Satz ${set}`,
               directionOf(technique, category) === 'twoSided' && `Seite ${side} von 2`,
               attack && `Partner ${attack.partner} greift ${attack.side === 'right' ? 'rechts' : 'links'} an`,
             ]

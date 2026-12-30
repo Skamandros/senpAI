@@ -12,9 +12,11 @@ export interface Speaker {
 export interface Clock {
   now(): number
   sleep(ms: number): Promise<void>
+  /** How often a wait checks for a pause or a skip. */
+  tickMs?: number
 }
 
-export type Phase = 'start' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'otagainirei' | 'kamae' | 'rest' | 'break' | 'done'
+export type Phase = 'start' | 'category' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'otagainirei' | 'kamae' | 'rest' | 'break' | 'done'
 
 export interface Attack {
   partner: 'A' | 'B'
@@ -39,11 +41,7 @@ export interface LogEntry {
   sets: number
 }
 
-export interface SessionOptions {
-  category: Category
-  techniques: Technique[]
-  durationMs: number
-  repeatProbability: number
+interface CommonOptions {
   /** Factor for the time of a repetition: 1 is the minimum time that is set for a technique. */
   pace?: number
   /** Breathing breaks. They count towards the duration of the session. */
@@ -54,10 +52,42 @@ export interface SessionOptions {
   random?: () => number
 }
 
+/** Random techniques of one category until the time is up. */
+export interface CategoryOptions extends CommonOptions {
+  category: Category
+  techniques: Technique[]
+  durationMs: number
+  repeatProbability: number
+}
+
+/** The part of a program with the techniques of one category. */
+export interface Block {
+  category: Category
+  techniques: Technique[]
+  /** For fixed partner exercises. */
+  order?: PartnerOrder
+}
+
+/** When things happen in a program, in training time. */
+export interface Schedule {
+  totalMs: number
+  /** Start of each technique. */
+  starts: number[]
+}
+
+/** Every technique of the given blocks once, in this order. */
+export interface ProgramOptions extends CommonOptions {
+  program: Block[]
+  schedule: Schedule
+}
+
+export type SessionOptions = CategoryOptions | ProgramOptions
+
 const de = (text: string): Phrase => ({ lang: 'de', text })
 const ja = (text: string, fallback: string): Phrase => ({ lang: 'ja', text, fallback })
 
-export function techniquePhrase(t: Technique): Phrase {
+/** Techniques and categories are announced by their name. */
+export function namePhrase(t: { name: string; spoken?: string }): Phrase {
   return ja(t.spoken?.trim() || romajiToKana(t.name), t.name)
 }
 
@@ -149,16 +179,20 @@ const browserClock: Clock = {
 class Leave extends Error {}
 
 /**
- * Runs one training session. Techniques come in random order, and none comes again before all others had
- * their turn. When the time is up or a break is due, the current set is finished first.
+ * Runs one training session: either a program, or techniques of one category in random order, where none comes
+ * again before all others had their turn. When the time is up or a break is due, the current set is finished first.
  */
 export class TrainingSession {
   readonly log: LogEntry[] = []
   private state: SessionState = { phase: 'start', paused: false, set: 1, side: 1, count: 0 }
   private readonly clock: Clock
   private readonly random: () => number
-  /** For partner exercises, the same for the whole session. */
-  readonly order?: PartnerOrder
+  /** The current one. It only changes in a program. */
+  category: Category
+  /** For fixed partner exercises, the same for the whole category. */
+  order?: PartnerOrder
+  /** When the techniques of a program started so far. */
+  readonly starts: number[] = []
   private startedAt = 0
   private pausedMs = 0
   private pausedAt?: number
@@ -173,8 +207,20 @@ export class TrainingSession {
   constructor(private readonly options: SessionOptions) {
     this.clock = options.clock ?? browserClock
     this.random = options.random ?? Math.random
-    if (options.category.type === 'partner') this.order = pickOrder(options.category, this.random())
+    if ('program' in options) {
+      if (options.program.length === 0) throw new Error('No techniques to train')
+      ;({ category: this.category, order: this.order } = options.program[0])
+    } else {
+      if (options.techniques.length === 0) throw new Error('No techniques to train')
+      this.category = options.category
+      if (this.category.type === 'partner') this.order = pickOrder(this.category, this.random())
+    }
     this.startedAt = this.clock.now()
+  }
+
+  /** How many techniques a program has. */
+  get techniqueCount(): number | undefined {
+    return 'program' in this.options ? this.options.program.reduce((sum, b) => sum + b.techniques.length, 0) : undefined
   }
 
   /** Training time so far, without pauses. */
@@ -183,7 +229,11 @@ export class TrainingSession {
   }
 
   remainingMs(): number {
-    return Math.max(0, this.options.durationMs - this.elapsedMs())
+    if (!('program' in this.options)) return Math.max(0, this.options.durationMs - this.elapsedMs())
+    const { totalMs, starts } = this.options.schedule
+    // Measured from the current technique, so that skipped ones do not count any more.
+    const current = this.starts.length - 1
+    return Math.max(0, current < 0 ? totalMs - this.elapsedMs() : totalMs - starts[current] - (this.elapsedMs() - this.starts[current]))
   }
 
   /** Time until the current breathing break ends. */
@@ -222,39 +272,72 @@ export class TrainingSession {
 
   /** Must be called directly from a tap: phones only allow speech that starts there. */
   async run(): Promise<void> {
-    if (this.options.techniques.length === 0) throw new Error('No techniques to train')
-    await this.guard(() => this.begin())
-    for (let first = true; ; first = false) {
-      if (!first) await this.rest()
-      if (this.stopped || this.remainingMs() <= 0) break
-      this.skipping = false
-      const technique = this.next()
-      await this.guard(() => this.practise(technique))
-    }
-    if (!this.stopped) await this.guard(() => this.finish())
+    await this.guard(() => this.say(BEGIN))
+    if ('program' in this.options) await this.runProgram(this.options.program)
+    else await this.runCategory(this.options)
+    if (!this.stopped) await this.guard(() => this.say(END))
     this.update({ phase: 'done', paused: false })
   }
 
-  private async begin(): Promise<void> {
-    await this.say(BEGIN)
+  private async runCategory({ techniques, repeatProbability }: CategoryOptions): Promise<void> {
+    await this.guard(() => this.meetPartner(true))
+    for (let first = true; ; first = false) {
+      if (!first) await this.rest()
+      if (this.stopped || this.timeUp()) break
+      this.skipping = false
+      const technique = this.next(techniques)
+      await this.guard(() => this.practise(technique, repeatProbability))
+    }
+    if (hasPartner(this.category)) await this.leavePartner()
+  }
+
+  private async runProgram(blocks: Block[]): Promise<void> {
+    for (const [i, { category, techniques, order }] of blocks.entries()) {
+      if (this.stopped) return
+      this.skipping = false
+      this.category = category
+      this.order = order
+      this.update({ phase: 'category', technique: undefined, attack: undefined, count: 0 })
+      await this.guard(async () => {
+        await this.say(namePhrase(category))
+        await this.wait(SHORT_MS)
+        // Partners greet each other once around neighbouring categories.
+        await this.meetPartner(i === 0 || !hasPartner(blocks[i - 1].category))
+      })
+      const last = i === blocks.length - 1
+      const leaves = hasPartner(category) && (last || !hasPartner(blocks[i + 1].category))
+      for (const [j, technique] of techniques.entries()) {
+        if (this.stopped) return
+        this.skipping = false
+        this.starts.push(this.elapsedMs())
+        await this.guard(() => this.practise(technique, 0))
+        if (j < techniques.length - 1 || !(last || leaves)) await this.rest()
+      }
+      if (leaves) {
+        await this.leavePartner()
+        if (!last && this.breakDue()) await this.takeBreak()
+      }
+    }
+  }
+
+  /** The start of partner exercises. */
+  private async meetPartner(greet: boolean): Promise<void> {
     if (this.order) {
       await this.say(ORDER_ANNOUNCEMENTS[this.order])
       await this.wait(SHORT_MS)
     }
-    if (hasPartner(this.options.category)) await this.ceremony(PARTNER_OPENING)
+    if (greet && hasPartner(this.category)) await this.ceremony(PARTNER_OPENING)
   }
 
-  private async finish(): Promise<void> {
-    if (hasPartner(this.options.category)) {
-      if (!this.skipping) {
-        this.update({ phase: 'rest', count: 0 })
-        await this.wait(REST_MS)
-      }
-      this.skipping = false
-      this.update({ technique: undefined, attack: undefined })
-      await this.ceremony(PARTNER_CLOSING)
-    }
-    await this.say(END)
+  /** The end of partner exercises. */
+  private async leavePartner(): Promise<void> {
+    if (this.stopped) return
+    const skipped = this.skipping
+    this.skipping = false
+    if (!skipped) await this.guard(() => this.relax())
+    this.skipping = false
+    this.update({ technique: undefined, attack: undefined })
+    await this.guard(() => this.ceremony(PARTNER_CLOSING))
   }
 
   private async ceremony(steps: readonly { phase: Phase; phrase: Phrase; pauseMs: number }[]): Promise<void> {
@@ -273,9 +356,9 @@ export class TrainingSession {
     }
   }
 
-  private next(): Technique {
+  private next(techniques: Technique[]): Technique {
     if (this.bag.length === 0) {
-      this.bag = [...this.options.techniques]
+      this.bag = [...techniques]
       for (let i = this.bag.length - 1; i > 0; i--) {
         const j = Math.floor(this.random() * (i + 1))
         ;[this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]
@@ -287,45 +370,52 @@ export class TrainingSession {
     return this.last
   }
 
+  /** A program has no time limit. */
+  private timeUp(): boolean {
+    return !('program' in this.options) && this.remainingMs() <= 0
+  }
+
   private breakDue(): boolean {
     const { breaks } = this.options
-    return !!breaks && this.elapsedMs() - this.lastBreakMs >= breaks.everyMs && this.remainingMs() >= breaks.lengthMs + MIN_AFTER_BREAK_MS
+    if (!breaks || this.elapsedMs() - this.lastBreakMs < breaks.everyMs) return false
+    return 'program' in this.options || this.remainingMs() >= breaks.lengthMs + MIN_AFTER_BREAK_MS
   }
 
   /** What comes between two techniques: a short rest, or a breathing break if one is due. */
   private async rest(): Promise<void> {
-    if (this.stopped || this.remainingMs() <= 0) return
+    if (this.stopped || this.timeUp()) return
     const skipped = this.skipping
     this.skipping = false
-    if (this.breakDue()) {
-      await this.guard(() => this.takeBreak(this.options.breaks!.lengthMs))
-      this.lastBreakMs = this.elapsedMs()
-    } else if (!skipped) {
-      await this.guard(async () => {
-        this.update({ phase: 'rest', count: 0 })
-        await this.wait(REST_MS)
-      })
-    }
+    if (this.breakDue()) await this.takeBreak()
+    else if (!skipped) await this.guard(() => this.relax())
   }
 
-  private async takeBreak(lengthMs: number): Promise<void> {
-    await this.wait(SHORT_MS)
-    this.breakEndMs = this.elapsedMs() + lengthMs
-    this.update({ phase: 'break', technique: undefined, count: 0 })
-    await this.say(BREATHE)
-    await this.wait(this.breakRemainingMs())
-    await this.say(YAME)
-    await this.wait(SHORT_MS)
+  private async relax(): Promise<void> {
+    this.update({ phase: 'rest', count: 0 })
+    await this.wait(REST_MS)
   }
 
-  private async practise(technique: Technique): Promise<void> {
-    const { category, repeatProbability } = this.options
+  private async takeBreak(): Promise<void> {
+    const { lengthMs } = this.options.breaks!
+    await this.guard(async () => {
+      await this.wait(SHORT_MS)
+      this.breakEndMs = this.elapsedMs() + lengthMs
+      this.update({ phase: 'break', technique: undefined, count: 0 })
+      await this.say(BREATHE)
+      await this.wait(this.breakRemainingMs())
+      await this.say(YAME)
+      await this.wait(SHORT_MS)
+    })
+    this.lastBreakMs = this.elapsedMs()
+  }
+
+  private async practise(technique: Technique, repeatProbability: number): Promise<void> {
     const attack = this.order && PARTNER_TURNS[this.order][0].attack
     this.update({ phase: 'yoi', technique: undefined, set: 1, side: 1, attack, count: 0 })
     await this.say(YOI)
     await this.wait(SHORT_MS)
     this.update({ phase: 'ready', technique })
-    await this.say(techniquePhrase(technique))
+    await this.say(namePhrase(technique))
     const entry: LogEntry = { technique, sets: 0 }
     for (let set = 1; ; set++) {
       if (set > 1) {
@@ -334,16 +424,16 @@ export class TrainingSession {
         this.update({ phase: 'ready', set, side: 1, attack })
         await this.say(AGAIN)
       }
-      await this.wait(category.pauseSeconds * 1000)
+      await this.wait(this.category.pauseSeconds * 1000)
       await this.performSet(technique)
       if (entry.sets++ === 0) this.log.push(entry)
-      if (this.remainingMs() <= 0 || this.breakDue() || this.random() >= repeatProbability) return
+      if (this.timeUp() || this.breakDue() || this.random() >= repeatProbability) return
     }
   }
 
   private async performSet(technique: Technique): Promise<void> {
     if (this.order) await this.performWithPartner(technique, this.order)
-    else if (this.options.category.type === 'kata') {
+    else if (this.category.type === 'kata') {
       await this.ceremony(KATA_OPENING)
       await this.count(technique)
     } else await this.performAlone(technique)
@@ -351,7 +441,7 @@ export class TrainingSession {
   }
 
   private async performWithPartner(technique: Technique, order: PartnerOrder): Promise<void> {
-    const { pauseSeconds } = this.options.category
+    const { pauseSeconds } = this.category
     for (const { attack, cues } of PARTNER_TURNS[order]) {
       for (const phase of cues) {
         this.update({ phase, attack, count: 0 })
@@ -364,11 +454,11 @@ export class TrainingSession {
 
   private async performAlone(technique: Technique): Promise<void> {
     await this.count(technique)
-    switch (directionOf(technique, this.options.category)) {
+    switch (directionOf(technique, this.category)) {
       case 'twoSided':
         this.update({ phase: 'side', side: 2, count: 0 })
         await this.say(HANTAI)
-        await this.wait(this.options.category.pauseSeconds * 1000)
+        await this.wait(this.category.pauseSeconds * 1000)
         await this.count(technique)
         break
       case 'mawate':
@@ -388,9 +478,9 @@ export class TrainingSession {
 
   /** Counts one turn. With `alternating`, the attack changes its side each time, starting with the given one. */
   private async count(technique: Technique, alternating?: Attack): Promise<void> {
-    const repetitions = countOf(this.options.category, this.order)
+    const repetitions = countOf(this.category, this.order)
     // The duration of a free exercise is the length of the round, so the speed does not apply.
-    const seconds = technique.seconds * (this.options.category.type === 'free' ? 1 : (this.options.pace ?? 1))
+    const seconds = technique.seconds * (this.category.type === 'free' ? 1 : (this.options.pace ?? 1))
     const interval = seconds * 1000
     let end = this.elapsedMs()
     for (let n = 1; n <= repetitions; n++) {
@@ -420,7 +510,8 @@ export class TrainingSession {
       if (this.stopped || this.skipping) throw new Leave()
       const left = end - this.elapsedMs()
       if (this.pausedAt === undefined && left <= 0) return
-      await this.clock.sleep(this.pausedAt === undefined ? Math.min(TICK_MS, left) : TICK_MS)
+      const tick = this.clock.tickMs ?? TICK_MS
+      await this.clock.sleep(this.pausedAt === undefined ? Math.min(tick, left) : tick)
     }
   }
 
@@ -428,4 +519,25 @@ export class TrainingSession {
     this.state = { ...this.state, ...change }
     this.options.onChange?.(this.state)
   }
+}
+
+/** Plays through a program on simulated time, so that the result always matches the real flow. */
+export async function planSchedule(
+  { program, pace, breaks }: Pick<ProgramOptions, 'program' | 'pace' | 'breaks'>,
+  lengthOf: (phrase: Phrase) => number,
+): Promise<Schedule> {
+  let now = 0
+  const pass = async (ms: number) => {
+    now += ms
+  }
+  const session = new TrainingSession({
+    program,
+    pace,
+    breaks,
+    schedule: { totalMs: 0, starts: [] },
+    clock: { now: () => now, sleep: pass, tickMs: Infinity },
+    speaker: { speak: (phrase) => pass(lengthOf(phrase)), cancel: () => {} },
+  })
+  await session.run()
+  return { totalMs: now, starts: session.starts }
 }

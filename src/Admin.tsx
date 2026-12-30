@@ -21,7 +21,7 @@ import {
   type PartnerOrder,
   type Technique,
 } from './model'
-import { techniquePhrase } from './session'
+import { namePhrase } from './session'
 import { appSpeaker as speaker } from './speech'
 import { load, store } from './storage'
 
@@ -311,10 +311,39 @@ interface TechniqueFormProps {
   onDelete: () => void
 }
 
+/** How the Japanese voice says the name of a technique or category. */
+function SpokenField({ item, onChange }: { item: { id: string; name: string; spoken?: string }; onChange: (spoken?: string) => void }) {
+  const phrase = namePhrase(item)
+  return (
+    <div className="field">
+      <label htmlFor={`spoken-${item.id}`}>Aussprache in japanischer Schrift (optional)</label>
+      <div className="inline">
+        <input
+          id={`spoken-${item.id}`}
+          lang="ja"
+          value={item.spoken ?? ''}
+          placeholder={namePhrase({ ...item, spoken: undefined }).text}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        />
+        <button
+          onClick={() => {
+            speaker.unlock()
+            void speaker.speak(phrase)
+          }}
+        >
+          Anhören
+        </button>
+      </div>
+      {!speaker.hasRecording(phrase) && (
+        <p className="hint">Die richtige Stimme wird beim Veröffentlichen aufgenommen. Bis dahin hörst du die Stimme deines Geräts.</p>
+      )}
+    </div>
+  )
+}
+
 function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueFormProps) {
   // The nearest step, so that a value written directly into the file still has a position.
   const step = SECOND_STEPS.reduce((best, s, i) => (Math.abs(s - t.seconds) < Math.abs(SECOND_STEPS[best] - t.seconds) ? i : best), 0)
-  const phrase = techniquePhrase(t)
   const category = catalog.categories.find((c) => c.id === t.categoryId)
   return (
     <div className="form">
@@ -322,25 +351,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
         <span>Name</span>
         <input value={t.name} onChange={(e) => onChange({ name: e.target.value })} />
       </label>
-      <div className="field">
-        <label htmlFor={`spoken-${t.id}`}>Aussprache in japanischer Schrift (optional)</label>
-        <div className="inline">
-          <input
-            id={`spoken-${t.id}`}
-            lang="ja"
-            value={t.spoken ?? ''}
-            placeholder={techniquePhrase({ ...t, spoken: undefined }).text}
-            onChange={(e) => onChange({ spoken: e.target.value || undefined })}
-          />
-          <button onClick={() => {
-              speaker.unlock()
-              void speaker.speak(phrase)
-            }}>Anhören</button>
-        </div>
-        {!speaker.hasRecording(phrase) && (
-          <p className="hint">Die richtige Stimme wird beim Veröffentlichen aufgenommen. Bis dahin hörst du die Stimme deines Geräts.</p>
-        )}
-      </div>
+      <SpokenField item={t} onChange={(spoken) => onChange({ spoken })} />
       <label className="field">
         <span>Kategorie</span>
         <select value={t.categoryId} onChange={(e) => onChange({ categoryId: e.target.value })}>
@@ -533,6 +544,7 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                 <span>Name</span>
                 <input value={c.name} onChange={(e) => change({ name: e.target.value })} />
               </label>
+              <SpokenField item={c} onChange={(spoken) => change({ spoken })} />
               <SelectField
                 label="Art"
                 options={CATEGORY_TYPES}

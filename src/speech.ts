@@ -69,17 +69,24 @@ const FAST = '#fast'
 // A very short silent WAV file.
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
 
+// voice/generate.py writes MP3 files with constant 64 kbit/s, and WAV files with 16 bits at 24 kHz.
+const MP3_BYTES_PER_SECOND = 8000
+const WAV_BYTES_PER_SECOND = 48_000
+
 /** Plays the recordings that are made when the site is deployed. The voice of the device is the fallback. */
 class AppSpeaker implements Speaker {
   private readonly device = new DeviceSpeaker()
   // One element for all recordings: phones let it play later on once a tap has started it.
   private readonly audio = new Audio()
   private recordings = new Map<string, string>()
+  private readonly lengths = new Map<string, number>()
+  /** Resolves when all recordings are there, or none could be loaded. */
+  readonly loaded: Promise<void>
   private finish?: () => void
 
   constructor() {
     this.audio.preload = 'auto'
-    void this.load()
+    this.loaded = this.load()
   }
 
   private async load(): Promise<void> {
@@ -91,7 +98,10 @@ class AppSpeaker implements Speaker {
       await Promise.all(
         [...this.recordings].map(async ([text, url]) => {
           const sound = await fetch(url)
-          if (sound.ok) this.recordings.set(text, URL.createObjectURL(await sound.blob()))
+          if (!sound.ok) return
+          const blob = await sound.blob()
+          this.lengths.set(text, (blob.size / (url.endsWith('.wav') ? WAV_BYTES_PER_SECOND : MP3_BYTES_PER_SECOND)) * 1000)
+          this.recordings.set(text, URL.createObjectURL(blob))
         }),
       )
     } catch {
@@ -105,6 +115,12 @@ class AppSpeaker implements Speaker {
 
   hasRecording(phrase: Phrase): boolean {
     return this.recordings.has(phrase.text)
+  }
+
+  /** In milliseconds. A guess as long as the recording is not loaded. */
+  lengthOf(phrase: Phrase): number {
+    const fast = phrase.lang === 'ja' && phrase.fast ? this.lengths.get(phrase.text + FAST) : undefined
+    return fast ?? this.lengths.get(phrase.text) ?? 300 + phrase.text.length * (phrase.lang === 'ja' ? 130 : 60)
   }
 
   /** Must be called directly from a tap, before the first recording is played. */
