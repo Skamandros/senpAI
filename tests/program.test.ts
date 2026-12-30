@@ -29,3 +29,13 @@ test('an odd number of people leaves out partner exercises', () => {
   expect(program.blocks.map((b) => b.category.id)).toEqual(['k'])
   expect(program).toMatchObject({ fresh: 1, earlier: 5, earlierTotal: 5 })
 })
+
+test('a program leaves out techniques that a harder one replaces', () => {
+  // k1 (b2) replaces k2 (b1), and k0 (b3) replaces k1.
+  const link: Record<string, string> = { k1: 'k2', k0: 'k1' }
+  const linked = { ...catalog, techniques: techniques.map((t) => ({ ...t, buildsOn: link[t.id] })) }
+  const at = (beltId: string) => buildProgram(linked, { beltId, completeness: 100, odd: true }, draw)
+  expect(at('b1')).toMatchObject({ fresh: 4, earlierTotal: 0 })
+  expect(at('b2')).toMatchObject({ fresh: 1, earlier: 3, earlierTotal: 3 })
+  expect(at('b3').blocks[0].techniques.map((t) => t.id)).toEqual(['k3', 'k4', 'k5', 'k0'])
+})

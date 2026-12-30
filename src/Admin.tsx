@@ -6,6 +6,7 @@ import {
   countOf,
   catalogProblems,
   directionOf,
+  easierTechniques,
   DIRECTIONS,
   hasDirection,
   hasTargetTime,
@@ -13,7 +14,9 @@ import {
   MAX_REPEAT,
   orderChances,
   PARTNER_ORDERS,
+  possibleBases,
   SECOND_STEPS,
+  unlinkTechnique,
   upgradeCatalog,
   type Belt,
   type Catalog,
@@ -281,6 +284,7 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
         {shown.map((t) => {
           const belt = catalog.belts.find((b) => b.id === t.beltId)
           const open = t.id === openId
+          const base = catalog.techniques.find((x) => x.id === t.buildsOn)
           const direction = directionOf(t, catalog.categories.find((c) => c.id === t.categoryId))
           return (
             <li key={t.id}>
@@ -288,15 +292,20 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
                 <span className="swatch" style={{ background: belt && beltBackground(belt) }} />
                 <strong>{t.name || 'Ohne Namen'}</strong>
                 <span className="meta">
-                  {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction]].filter(Boolean).join(' · ')}
+                  {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction], base && `baut auf ${base.name || 'Ohne Namen'} auf`]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </button>
               {open && (
                 <TechniqueForm
                   technique={t}
                   catalog={catalog}
-                  onChange={(part) => onChange(replace(catalog.techniques, t.id, part))}
-                  onDelete={() => onChange(catalog.techniques.filter((x) => x.id !== t.id))}
+                  onChange={(part) =>
+                    // Chains stay within a category.
+                    onChange(replace(part.categoryId ? unlinkTechnique(catalog.techniques, t.id) : catalog.techniques, t.id, part))
+                  }
+                  onDelete={() => onChange(unlinkTechnique(catalog.techniques, t.id).filter((x) => x.id !== t.id))}
                 />
               )}
             </li>
@@ -377,6 +386,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
           ))}
         </select>
       </label>
+      <BaseField technique={t} catalog={catalog} onChange={(buildsOn) => onChange({ buildsOn })} />
       <label className="field">
         <span>
           {category?.type === 'free' ? 'Dauer einer Runde' : 'Mindestdauer einer Wiederholung'} <output>{formatSeconds(t.seconds)}</output>
@@ -411,6 +421,35 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
         Technik löschen
       </button>
     </div>
+  )
+}
+
+function BaseField({ technique: t, catalog, onChange }: { technique: Technique; catalog: Catalog; onChange: (buildsOn?: string) => void }) {
+  const options = possibleBases(catalog, t)
+  const base = catalog.techniques.find((x) => x.id === t.buildsOn)
+  // After a change of belts, the current choice can be invalid. It stays visible, next to the message about it.
+  if (base && !options.includes(base)) options.push(base)
+  const beltName = (id: string) => catalog.belts.find((b) => b.id === id)?.name
+  const replaced = easierTechniques(catalog.techniques, t).map((x) => x.name || 'Ohne Namen')
+  return (
+    <label className="field">
+      <span>Baut auf</span>
+      <select value={t.buildsOn ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
+        <option value="">Keiner anderen Technik</option>
+        {options.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name || 'Ohne Namen'} · {beltName(x.beltId)}
+          </option>
+        ))}
+      </select>
+      <small className="hint">
+        {replaced.length > 0
+          ? `Ab ${beltName(t.beltId)} wird nur noch die schwierigere Technik geübt. Es ${replaced.length === 1 ? 'entfällt' : 'entfallen'}: ${replaced.join('; ')}.`
+          : options.length === 0
+            ? 'In dieser Kategorie gibt es keine Technik für einen niedrigeren Gürtel.'
+            : 'Für schwierigere Varianten: Die einfachere Technik entfällt, sobald der gewählte Gürtel beide enthält.'}
+      </small>
+    </label>
   )
 }
 

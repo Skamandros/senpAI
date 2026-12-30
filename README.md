@@ -17,6 +17,10 @@ Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voi
 
 Instead of one category, a training can go through all of them ("Prüfungsprogramm"). It has every technique that is new for the chosen belt, and a random share of those from earlier belts, each once. With an odd number of people, partner exercises are left out. The app plays the program through on a simulated clock (`planSchedule`) to show how long it takes.
 
+### Techniques that build on each other
+
+A technique can build on an easier one of the same category and a lower belt, for example the same punch in a more difficult stance. If the chosen belt includes both, only the harder one is practised, in every kind of training. Chains are possible.
+
 ### Category types
 
 - **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai. The number of repetitions is fixed, or it follows from a target time per technique, so that short and long exercises take about equally long at any speed.
