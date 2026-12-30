@@ -44,6 +44,8 @@ export interface Category {
   orderChances?: Record<PartnerOrder, number>
   /** Repetitions per side and direction in one set. 1 means "no counting". Ignored for Kata and free partner exercises, which have one. */
   repetitions: number
+  /** For single exercises: practise each technique for about this long at the exam speed, instead of a fixed number of repetitions. */
+  targetSeconds?: number
   /** Suggested chance (0 to MAX_REPEAT) that another set of the same technique follows. */
   repeatProbability: number
   /** Time to get ready between the announcement and "Hajime". */
@@ -107,15 +109,35 @@ export function pickOrder(category: Category, random: number): PartnerOrder {
   return chances.at(-1)?.[0] ?? 'sides'
 }
 
-/** How far one count goes. Partners who change sides after each attack count both sides together. */
-export function countOf(category: Category, order?: PartnerOrder): number {
+export const MAX_COUNT = 99
+/** Extra time after the first counts, to get into the technique. */
+export const LEAD_IN = [1.5, 1.25]
+const LEAD_IN_EXTRA = LEAD_IN.reduce((sum, factor) => sum + factor - 1, 0)
+
+/** Only single exercises can have a target time instead of a fixed number of repetitions. */
+export function hasTargetTime(category: Category): boolean {
+  return category.targetSeconds !== undefined && hasDirection(category)
+}
+
+/**
+ * How far one count goes. Partners who change sides after each attack count both sides together. With a target
+ * time, it is the number that comes closest to it at the exam speed, including both sides or directions. A slower
+ * speed keeps the number, so the technique takes longer.
+ */
+export function countOf(category: Category, technique: Technique, order?: PartnerOrder): number {
   if (category.type === 'kata' || category.type === 'free') return 1
+  if (hasTargetTime(category)) {
+    const turns = directionOf(technique, category) === 'none' ? 1 : 2
+    const fitting = category.targetSeconds! / turns / technique.seconds - LEAD_IN_EXTRA
+    return Math.min(MAX_COUNT, Math.max(1, Math.round(fitting)))
+  }
   return category.type === 'partner' && order === 'alternating' ? category.repetitions * 2 : category.repetitions
 }
 
 /** The highest number that a session of this category can need. */
-export function highestCount(category: Category): number {
-  return countOf(category, orderChances(category).alternating > 0 ? 'alternating' : undefined)
+export function highestCount(category: Category, techniques: Technique[]): number {
+  const order = orderChances(category).alternating > 0 ? 'alternating' : undefined
+  return Math.max(0, ...techniques.filter((t) => t.categoryId === category.id).map((t) => countOf(category, t, order)))
 }
 
 /** Partners greet each other at the start and the end of the session. */
@@ -186,6 +208,9 @@ export function catalogProblems(value: unknown): string[] {
     if (!Number.isInteger(x.repetitions) || !inRange(x.repetitions, 1, 99)) {
       problems.push(`${label(x)}: Wiederholungen müssen zwischen 1 und 99 liegen.`)
     }
+    if (x.targetSeconds !== undefined && !inRange(x.targetSeconds, 5, 600)) {
+      problems.push(`${label(x)}: Zeit pro Technik muss zwischen 5 und 600 Sekunden liegen.`)
+    }
     if (x.type !== undefined && !(typeof x.type === 'string' && Object.hasOwn(CATEGORY_TYPES, x.type))) {
       problems.push(`${label(x)}: Art ist ungültig.`)
     }
@@ -196,7 +221,7 @@ export function catalogProblems(value: unknown): string[] {
       sumOfChances(chances as Record<PartnerOrder, number>) !== 100
     ) {
       problems.push(`${label(x)}: Die Wahrscheinlichkeiten der Reihenfolgen müssen zusammen 100 % ergeben.`)
-    } else if (highestCount(x) > 99) problems.push(`${label(x)}: Bei Seitenwechsel nach jedem Angriff sind höchstens 49 Wiederholungen möglich.`)
+    } else if (x.type === 'partner' && (chances.alternating as number) > 0 && (x.repetitions as number) * 2 > MAX_COUNT) problems.push(`${label(x)}: Bei Seitenwechsel nach jedem Angriff sind höchstens 49 Wiederholungen möglich.`)
     if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
     if (!inRange(x.repeatProbability, 0, MAX_REPEAT)) problems.push(`${label(x)}: Wahrscheinlichkeit ist ungültig.`)
     if (!inRange(x.pauseSeconds, 0, 60)) problems.push(`${label(x)}: Pause muss zwischen 0 und 60 Sekunden liegen.`)

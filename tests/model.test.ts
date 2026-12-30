@@ -82,7 +82,9 @@ test('category types', () => {
   expect(check(chances(50, 40, 0))).toHaveLength(1)
   expect(check({ orderChances: null })).toHaveLength(1)
   expect(check({ type: 'x' })).toHaveLength(1)
-  const partner = { ...first, ...chances(20, 30, 50), repetitions: 10 }
+  expect(check({ targetSeconds: 30 })).toEqual([])
+  expect(check({ targetSeconds: 0 })).toHaveLength(1)
+  const partner = { ...first, targetSeconds: undefined, ...chances(20, 30, 50), repetitions: 10 }
   expect([0, 0.19, 0.2, 0.49, 0.5, 0.99].map((r) => pickOrder(partner, r))).toEqual(['sides', 'sides', 'partners', 'partners', 'alternating', 'alternating'])
   expect(japanesePhrases({ ...catalog, categories: [partner] })).toContain('にじゅう')
 })

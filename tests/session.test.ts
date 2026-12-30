@@ -348,3 +348,18 @@ test('a stopped program ends at once', async () => {
   expect(session.log.map((e) => e.technique.id)).toEqual(['A', 'B'])
   expect(spoken).not.toContain(END)
 })
+
+test('a target time gives techniques of any length about the same time, and keeps the number at a slower speed', async () => {
+  const run = async (part: Partial<Technique>, pace = 1) => {
+    const { session, spoken, times } = setup({ category: { ...category, targetSeconds: 30, pauseSeconds: 0 }, techniques: [technique('A', part)], pace })
+    await session.run()
+    const work = (times[spoken.indexOf('やめ')] - times[3]) / 1000
+    return [session.repetitions(technique('A', part)), work]
+  }
+  expect(await run({ seconds: 1 })).toEqual([29, 29.75])
+  expect(await run({ seconds: 10 })).toEqual([2, 27.5])
+  expect(await run({ seconds: 1 }, 2)).toEqual([29, 59.5])
+  // Both sides together, plus the "Hantai" between them.
+  expect(await run({ seconds: 1, direction: 'twoSided' })).toEqual([14, 30])
+  expect((await run({ seconds: 40 }))[0]).toBe(1)
+})

@@ -23,7 +23,7 @@ import {
 } from './session'
 
 function numbers(catalog: Catalog): string[] {
-  const highest = Math.max(3, ...catalog.categories.map(highestCount))
+  const highest = Math.max(3, ...catalog.categories.map((c) => highestCount(c, catalog.techniques)))
   return Array.from({ length: highest }, (_, i) => japaneseNumber(i + 1))
 }
 

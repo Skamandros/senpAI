@@ -70,7 +70,8 @@
       "repetitions": 10,
       "repeatProbability": 0.3,
       "pauseSeconds": 3,
-      "spoken": "じゅんびうんどう"
+      "spoken": "じゅんびうんどう",
+      "targetSeconds": 60
     },
     {
       "id": "kihon",

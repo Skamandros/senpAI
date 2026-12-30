@@ -3,10 +3,13 @@ import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, t
 import {
   beltBackground,
   CATEGORY_TYPES,
+  countOf,
   catalogProblems,
   directionOf,
   DIRECTIONS,
   hasDirection,
+  hasTargetTime,
+  MAX_COUNT,
   MAX_REPEAT,
   orderChances,
   PARTNER_ORDERS,
@@ -311,6 +314,8 @@ interface TechniqueFormProps {
   onDelete: () => void
 }
 
+const TURN_LABELS: Record<Direction, string> = { none: '', twoSided: ' pro Seite', mawate: ' pro Richtung', zenshinKotai: ' pro Richtung' }
+
 /** How the Japanese voice says the name of a technique or category. */
 function SpokenField({ item, onChange }: { item: { id: string; name: string; spoken?: string }; onChange: (spoken?: string) => void }) {
   const phrase = namePhrase(item)
@@ -384,6 +389,15 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
           aria-valuetext={formatSeconds(t.seconds)}
           onChange={(e) => onChange({ seconds: SECOND_STEPS[Number(e.target.value)] })}
         />
+        {category && hasTargetTime(category) && (
+          <small className="hint">
+            Ergibt {countOf(category, t)} {countOf(category, t) === 1 ? 'Wiederholung' : 'Wiederholungen'}
+            {TURN_LABELS[directionOf(t, category)]}
+            {countOf(category, t) === MAX_COUNT
+              ? '. Weiter zählt SenpAI nicht, deshalb kann die Technik kürzer dauern als eingestellt.'
+              : `, damit die Technik bei Prüfungsgeschwindigkeit etwa ${category.targetSeconds} Sekunden dauert.`}
+          </small>
+        )}
       </label>
       {hasDirection(category) && (
         <DirectionField
@@ -414,6 +428,9 @@ const TYPE_HINTS: Record<CategoryType, string> = {
   free: 'Eine Runde ohne Zählen, Seiten- und Partnerwechsel. Zu Beginn und am Ende des Trainings grüßen sich die Partner.',
   kata: 'Vor jeder Kata: Ki o tsuke, Rei, Kamae, Hajime.',
 }
+
+const DEFAULT_TARGET_SECONDS = 60
+const COUNTING = { fixed: 'Feste Anzahl', time: 'Nach Zeit' }
 
 const ORDER_HINTS: Record<PartnerOrder, string> = {
   sides: 'A rechts, A links, B rechts, B links.',
@@ -555,9 +572,27 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
               {c.type === 'partner' && (
                 <OrderChances value={orderChances(c)} onChange={(orderChances) => change({ orderChances })} />
               )}
-              {c.type !== 'kata' && c.type !== 'free' && (
+              {hasDirection(c) && (
+                <SelectField
+                  label="Wiederholungen"
+                  options={COUNTING}
+                  hint={c.targetSeconds === undefined ? 'Jede Technik gleich oft.' : 'Jede Technik ungefähr gleich lange, egal wie lange eine Wiederholung dauert. Beide Seiten zählen zusammen. Bei langsamerem Tempo dauert es länger.'}
+                  value={c.targetSeconds === undefined ? 'fixed' : 'time'}
+                  onChange={(counting) => change({ targetSeconds: counting === 'time' ? DEFAULT_TARGET_SECONDS : undefined })}
+                />
+              )}
+              {hasTargetTime(c) && (
                 <NumberField
-                  label={c.type === 'partner' ? 'Angriffe pro Seite und Partner' : 'Wiederholungen (1 = ohne Zählen)'}
+                  label="Zeit pro Technik in Sekunden"
+                  min={5}
+                  max={600}
+                  value={c.targetSeconds!}
+                  onChange={(targetSeconds) => change({ targetSeconds })}
+                />
+              )}
+              {c.type !== 'kata' && c.type !== 'free' && !hasTargetTime(c) && (
+                <NumberField
+                  label={c.type === 'partner' ? 'Angriffe pro Seite und Partner' : 'Anzahl (1 = ohne Zählen)'}
                   min={1}
                   max={99}
                   value={c.repetitions}
