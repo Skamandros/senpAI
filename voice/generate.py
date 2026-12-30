@@ -43,6 +43,10 @@ GERMAN = ROOT / "voice" / "german"
 GERMAN_FILES = {
     "Das Training beginnt.": "start.wav",
     "Das Training ist beendet.": "end.wav",
+    "Partner A greift erst rechts an, dann links. Danach greift Partner B an.": "order-sides.wav",
+    "Erst greifen beide Partner nacheinander rechts an, dann beide links.": "order-partners.wav",
+    "Partner A wechselt nach jedem Angriff die Seite. Danach greift Partner B an.": "order-alternating.wav",
+    "Partnerwechsel.": "partner.wav",
     "Ich zähle für dich.": "test.wav",
 }
 

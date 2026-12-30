@@ -179,6 +179,8 @@ select:disabled { opacity: 0.55; }
 .form .danger { justify-self: start; }
 .inline { display: flex; gap: 0.5rem; }
 .inline input { min-width: 0; }
+.orderrow { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.orderrow span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .beltrow { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0; }
 .beltrow input:not([type]) { flex: 1 1 10rem; width: auto; }
 .publish {

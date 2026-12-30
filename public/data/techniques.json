@@ -86,7 +86,8 @@
       "name": "Kata",
       "repetitions": 1,
       "repeatProbability": 0.8,
-      "pauseSeconds": 5
+      "pauseSeconds": 5,
+      "type": "kata"
     },
     {
       "id": "8cb49625-8686-4789-b476-73ec4f7eab12",

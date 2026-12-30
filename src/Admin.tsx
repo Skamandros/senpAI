@@ -2,16 +2,23 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
 import {
   beltBackground,
+  CATEGORY_TYPES,
   catalogProblems,
   directionOf,
   DIRECTIONS,
+  hasDirection,
   MAX_REPEAT,
+  orderChances,
+  PARTNER_ORDERS,
   SECOND_STEPS,
   upgradeCatalog,
   type Belt,
   type Catalog,
+  sumOfChances,
   type Category,
+  type CategoryType,
   type Direction,
+  type PartnerOrder,
   type Technique,
 } from './model'
 import { techniquePhrase } from './session'
@@ -308,6 +315,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
   // The nearest step, so that a value written directly into the file still has a position.
   const step = SECOND_STEPS.reduce((best, s, i) => (Math.abs(s - t.seconds) < Math.abs(SECOND_STEPS[best] - t.seconds) ? i : best), 0)
   const phrase = techniquePhrase(t)
+  const category = catalog.categories.find((c) => c.id === t.categoryId)
   return (
     <div className="form">
       <label className="field">
@@ -366,12 +374,14 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
           onChange={(e) => onChange({ seconds: SECOND_STEPS[Number(e.target.value)] })}
         />
       </label>
-      <DirectionField
-        label="Seiten und Richtung"
-        value={t.direction}
-        inherited={directionOf({ ...t, direction: undefined }, catalog.categories.find((c) => c.id === t.categoryId))}
-        onChange={(direction) => onChange({ direction })}
-      />
+      {hasDirection(category) && (
+        <DirectionField
+          label="Seiten und Richtung"
+          value={t.direction}
+          inherited={directionOf({ ...t, direction: undefined }, category)}
+          onChange={(direction) => onChange({ direction })}
+        />
+      )}
       <button className="danger" onClick={onDelete}>
         Technik löschen
       </button>
@@ -384,6 +394,42 @@ const DIRECTION_HINTS: Record<Direction, string> = {
   twoSided: 'Volle Anzahl links und rechts.',
   mawate: 'Volle Anzahl vorwärts, wenden, volle Anzahl zurück.',
   zenshinKotai: 'Volle Anzahl vorwärts, dann volle Anzahl rückwärts, ohne zu wenden.',
+}
+
+const TYPE_HINTS: Record<CategoryType, string> = {
+  normal: 'Jede Person übt für sich.',
+  partner: 'Beide Partner greifen mit beiden Seiten an. Partner A beginnt rechts.',
+  kata: 'Vor jeder Kata: Ki o tsuke, Rei, Kamae, Hajime.',
+}
+
+const ORDER_HINTS: Record<PartnerOrder, string> = {
+  sides: 'A rechts, A links, B rechts, B links.',
+  partners: 'A rechts, B rechts, A links, B links.',
+  alternating: 'A abwechselnd rechts und links, dann B. Es wird bis zur doppelten Anzahl gezählt.',
+}
+
+interface SelectFieldProps<T extends string> {
+  label: string
+  options: Record<T, string>
+  hint: string
+  value: T
+  onChange: (value: T) => void
+}
+
+function SelectField<T extends string>({ label, options, hint, value, onChange }: SelectFieldProps<T>) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {(Object.entries(options) as [T, string][]).map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <small className="hint">{hint}</small>
+    </label>
+  )
 }
 
 interface DirectionFieldProps {
@@ -408,6 +454,30 @@ function DirectionField({ label, value, inherited, onChange }: DirectionFieldPro
       </select>
       <small className="hint">{DIRECTION_HINTS[value ?? inherited ?? 'none']}</small>
     </label>
+  )
+}
+
+function OrderChances({ value, onChange }: { value: Record<PartnerOrder, number>; onChange: (value: Record<PartnerOrder, number>) => void }) {
+  const orders = Object.keys(PARTNER_ORDERS) as PartnerOrder[]
+  const sum = sumOfChances(value)
+  return (
+    <fieldset className="field">
+      <legend>Wahrscheinlichkeit der Reihenfolgen</legend>
+      <small className="hint">Für jedes Training wird eine Reihenfolge ausgelost, die bis zum Ende gilt.</small>
+      {orders.map((order) => (
+        <div key={order} className="field">
+          <NumberField
+            label={`${PARTNER_ORDERS[order]} (%)`}
+            min={0}
+            max={100}
+            value={value[order]}
+            onChange={(chance) => onChange({ ...value, [order]: chance })}
+          />
+          <small className="hint">{ORDER_HINTS[order]}</small>
+        </div>
+      ))}
+      {sum !== 100 && <p className="error">Zusammen sind es {sum} %, es müssen 100 % sein.</p>}
+    </fieldset>
   )
 }
 
@@ -436,6 +506,21 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
     ])
   return (
     <>
+      <p>In dieser Reihenfolge stehen die Kategorien zur Auswahl.</p>
+      <ol className="items">
+        {categories.map((c, i) => (
+          <li key={c.id} className="orderrow">
+            <span>{c.name}</span>
+            <button aria-label={`${c.name} nach oben`} disabled={i === 0} onClick={() => onChange(move(categories, i, -1))}>
+              ↑
+            </button>
+            <button aria-label={`${c.name} nach unten`} disabled={i === categories.length - 1} onClick={() => onChange(move(categories, i, 1))}>
+              ↓
+            </button>
+          </li>
+        ))}
+      </ol>
+      <h2>Einstellungen</h2>
       <ul className="items">
         {categories.map((c) => {
           const change = (part: Partial<Category>) => onChange(replace(categories, c.id, part))
@@ -446,13 +531,25 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                 <span>Name</span>
                 <input value={c.name} onChange={(e) => change({ name: e.target.value })} />
               </label>
-              <NumberField
-                label="Wiederholungen (1 = ohne Zählen)"
-                min={1}
-                max={99}
-                value={c.repetitions}
-                onChange={(repetitions) => change({ repetitions })}
+              <SelectField
+                label="Art"
+                options={CATEGORY_TYPES}
+                hint={TYPE_HINTS[c.type ?? 'normal']}
+                value={c.type ?? 'normal'}
+                onChange={(type) => change({ type })}
               />
+              {c.type === 'partner' && (
+                <OrderChances value={orderChances(c)} onChange={(orderChances) => change({ orderChances })} />
+              )}
+              {c.type !== 'kata' && (
+                <NumberField
+                  label={c.type === 'partner' ? 'Angriffe pro Seite und Partner' : 'Wiederholungen (1 = ohne Zählen)'}
+                  min={1}
+                  max={99}
+                  value={c.repetitions}
+                  onChange={(repetitions) => change({ repetitions })}
+                />
+              )}
               <NumberField
                 label="Sekunden zum Bereitmachen"
                 min={0}
@@ -473,11 +570,13 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                   onChange={(e) => change({ repeatProbability: Number(e.target.value) / 100 })}
                 />
               </label>
-              <DirectionField
-                label="Standard für Seiten und Richtung"
-                value={c.defaultDirection ?? 'none'}
-                onChange={(defaultDirection) => change({ defaultDirection })}
-              />
+              {hasDirection(c) && (
+                <DirectionField
+                  label="Standard für Seiten und Richtung"
+                  value={c.defaultDirection ?? 'none'}
+                  onChange={(defaultDirection) => change({ defaultDirection })}
+                />
+              )}
               <button className="danger" disabled={used} onClick={() => onChange(categories.filter((x) => x.id !== c.id))}>
                 {used ? 'Löschen erst ohne Techniken möglich' : 'Kategorie löschen'}
               </button>

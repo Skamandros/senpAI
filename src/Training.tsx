@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, type Catalog, type Category } from './model'
+import { beltBackground, countOf, directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog, type Category } from './model'
 import { MIN_AFTER_BREAK_MS, TrainingSession, VOICE_TEST, VOICE_TEST_GERMAN, type LogEntry, type SessionState } from './session'
 import { MAX_SPEED, MIN_SPEED, paceOf } from './speed'
 import { SpeedSlider } from './SpeedSlider'
@@ -290,7 +290,7 @@ function Running({ session, state, category }: { session: TrainingSession; state
     return () => clearInterval(timer)
   }, [session])
 
-  const { technique, phase, paused, count, set, side } = state
+  const { technique, phase, paused, count, set, side, attack } = state
   const breakRemaining = session.breakRemainingMs()
   let big = ''
   if (paused) big = 'Pause'
@@ -301,7 +301,11 @@ function Running({ session, state, category }: { session: TrainingSession; state
   else if (phase === 'mawate') big = 'Mawate'
   else if (phase === 'kotai') big = 'Kotai'
   else if (phase === 'side') big = 'Hantai'
-  else if (phase === 'work') big = category.repetitions > 1 ? String(count) : 'Hajime'
+  else if (phase === 'partner') big = `Partner ${attack?.partner}`
+  else if (phase === 'kiotsuke') big = 'Ki o tsuke'
+  else if (phase === 'rei') big = 'Rei'
+  else if (phase === 'kamae') big = 'Kamae'
+  else if (phase === 'work') big = countOf(category, session.order) > 1 ? String(count) : 'Hajime'
 
   let title = technique?.name
   if (phase === 'start') title = 'Das Training beginnt'
@@ -315,8 +319,16 @@ function Running({ session, state, category }: { session: TrainingSession; state
         <h1>{title}</h1>
         <p className={/^\d+$/.test(big) ? 'count' : 'cue'}>{big}</p>
         <p className="detail">
-          {technique && [`Satz ${set}`, directionOf(technique, category) === 'twoSided' && `Seite ${side} von 2`].filter(Boolean).join(' · ')}
+          {technique &&
+            [
+              `Satz ${set}`,
+              directionOf(technique, category) === 'twoSided' && `Seite ${side} von 2`,
+              attack && `Partner ${attack.partner} greift ${attack.side === 'right' ? 'rechts' : 'links'} an`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
         </p>
+        {session.order && <p className="detail">{PARTNER_ORDERS[session.order]}</p>}
       </div>
       <div className="controls">
         <button className="primary" onClick={() => (paused ? session.resume() : session.pause())}>
