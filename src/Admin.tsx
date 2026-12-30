@@ -252,7 +252,7 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
       name: 'Neue Technik',
       categoryId,
       beltId: catalog.belts[0].id,
-      seconds: 2,
+      seconds: catalog.categories.find((c) => c.id === categoryId)?.type === 'free' ? 120 : 2,
     }
     onChange([...catalog.techniques, technique])
     setOpenId(technique.id)
@@ -363,7 +363,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
       </label>
       <label className="field">
         <span>
-          Mindestdauer einer Wiederholung <output>{formatSeconds(t.seconds)}</output>
+          {category?.type === 'free' ? 'Dauer einer Runde' : 'Mindestdauer einer Wiederholung'} <output>{formatSeconds(t.seconds)}</output>
         </span>
         <input
           type="range"
@@ -398,7 +398,9 @@ const DIRECTION_HINTS: Record<Direction, string> = {
 
 const TYPE_HINTS: Record<CategoryType, string> = {
   normal: 'Jede Person übt für sich.',
-  partner: 'Beide Partner greifen mit beiden Seiten an. Partner A beginnt rechts.',
+  partner:
+    'Beide Partner greifen mit beiden Seiten an. Partner A beginnt rechts. Zu Beginn und am Ende des Trainings grüßen sich die Partner.',
+  free: 'Eine Runde ohne Zählen, Seiten- und Partnerwechsel. Zu Beginn und am Ende des Trainings grüßen sich die Partner.',
   kata: 'Vor jeder Kata: Ki o tsuke, Rei, Kamae, Hajime.',
 }
 
@@ -541,7 +543,7 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
               {c.type === 'partner' && (
                 <OrderChances value={orderChances(c)} onChange={(orderChances) => change({ orderChances })} />
               )}
-              {c.type !== 'kata' && (
+              {c.type !== 'kata' && c.type !== 'free' && (
                 <NumberField
                   label={c.type === 'partner' ? 'Angriffe pro Seite und Partner' : 'Wiederholungen (1 = ohne Zählen)'}
                   min={1}

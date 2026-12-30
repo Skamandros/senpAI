@@ -1,5 +1,5 @@
 import { japaneseNumber, romajiToKana } from './japanese'
-import { countOf, directionOf, pickOrder, type Category, type PartnerOrder, type Technique } from './model'
+import { countOf, directionOf, hasPartner, pickOrder, type Category, type PartnerOrder, type Technique } from './model'
 
 export type Phrase = { lang: 'de'; text: string } | { lang: 'ja'; text: string; fallback: string; fast?: boolean }
 
@@ -112,12 +112,14 @@ const PARTNER_TURNS: Record<PartnerOrder, { attack: Attack; cues: ('partner' | '
   ],
 }
 
-/** The ceremony before a Kata, with the pause after each command. */
-const KATA_OPENING = [
+/** Bow and stance before a Kata and at the start with a partner, with the pause after each command. */
+const OPENING = [
   { phase: 'kiotsuke', phrase: KI_O_TSUKE, pauseMs: 2000 },
   { phase: 'rei', phrase: REI, pauseMs: 3000 },
   { phase: 'kamae', phrase: KAMAE, pauseMs: 3000 },
 ] as const
+/** The bow at the end with a partner. */
+const CLOSING = OPENING.slice(0, 2)
 
 const TURN_MS = 1500
 /** Extra time after the first counts, to get into the technique. */
@@ -223,15 +225,38 @@ export class TrainingSession {
       const technique = this.next()
       await this.guard(() => this.practise(technique))
     }
-    if (!this.stopped) await this.guard(() => this.say(END))
+    if (!this.stopped) await this.guard(() => this.finish())
     this.update({ phase: 'done', paused: false })
   }
 
   private async begin(): Promise<void> {
     await this.say(BEGIN)
-    if (!this.order) return
-    await this.say(ORDER_ANNOUNCEMENTS[this.order])
-    await this.wait(SHORT_MS)
+    if (this.order) {
+      await this.say(ORDER_ANNOUNCEMENTS[this.order])
+      await this.wait(SHORT_MS)
+    }
+    if (hasPartner(this.options.category)) await this.ceremony(OPENING)
+  }
+
+  private async finish(): Promise<void> {
+    if (hasPartner(this.options.category)) {
+      if (!this.skipping) {
+        this.update({ phase: 'rest', count: 0 })
+        await this.wait(REST_MS)
+      }
+      this.skipping = false
+      this.update({ technique: undefined, attack: undefined })
+      await this.ceremony(CLOSING)
+    }
+    await this.say(END)
+  }
+
+  private async ceremony(steps: readonly (typeof OPENING)[number][]): Promise<void> {
+    for (const { phase, phrase, pauseMs } of steps) {
+      this.update({ phase })
+      await this.say(phrase)
+      await this.wait(pauseMs)
+    }
   }
 
   private async guard(action: () => Promise<void>): Promise<void> {
@@ -312,18 +337,11 @@ export class TrainingSession {
 
   private async performSet(technique: Technique): Promise<void> {
     if (this.order) await this.performWithPartner(technique, this.order)
-    else if (this.options.category.type === 'kata') await this.performKata(technique)
-    else await this.performAlone(technique)
+    else if (this.options.category.type === 'kata') {
+      await this.ceremony(OPENING)
+      await this.count(technique)
+    } else await this.performAlone(technique)
     await this.say(YAME)
-  }
-
-  private async performKata(technique: Technique): Promise<void> {
-    for (const { phase, phrase, pauseMs } of KATA_OPENING) {
-      this.update({ phase })
-      await this.say(phrase)
-      await this.wait(pauseMs)
-    }
-    await this.count(technique)
   }
 
   private async performWithPartner(technique: Technique, order: PartnerOrder): Promise<void> {
@@ -365,7 +383,8 @@ export class TrainingSession {
   /** Counts one turn. With `alternating`, the attack changes its side each time, starting with the given one. */
   private async count(technique: Technique, alternating?: Attack): Promise<void> {
     const repetitions = countOf(this.options.category, this.order)
-    const seconds = technique.seconds * (this.options.pace ?? 1)
+    // The duration of a free exercise is the length of the round, so the speed does not apply.
+    const seconds = technique.seconds * (this.options.category.type === 'free' ? 1 : (this.options.pace ?? 1))
     const interval = seconds * 1000
     let end = this.elapsedMs()
     for (let n = 1; n <= repetitions; n++) {
