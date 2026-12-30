@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Builds take differently long. Without this, an older commit could deploy after a newer one and undo it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
