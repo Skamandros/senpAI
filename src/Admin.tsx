@@ -417,7 +417,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
 const DIRECTION_HINTS: Record<Direction, string> = {
   none: 'Volle Anzahl einmal.',
   twoSided: 'Volle Anzahl links und rechts.',
-  mawate: 'Volle Anzahl vorwärts, wenden, volle Anzahl zurück.',
+  mawate: 'Volle Anzahl vorwärts, wenden, volle Anzahl zurück, wieder wenden.',
   zenshinKotai: 'Volle Anzahl vorwärts, dann volle Anzahl rückwärts, ohne zu wenden.',
 }
 

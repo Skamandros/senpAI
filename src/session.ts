@@ -465,10 +465,10 @@ export class TrainingSession {
         await this.count(technique)
         break
       case 'mawate':
-        this.update({ phase: 'mawate', count: 0 })
-        await this.say(MAWATE)
-        await this.wait(TURN_MS)
+        await this.turn()
         await this.count(technique)
+        // Back to where the technique started.
+        await this.turn()
         break
       case 'zenshinKotai':
         this.update({ phase: 'kotai', count: 0 })
@@ -477,6 +477,12 @@ export class TrainingSession {
         await this.count(technique)
         break
     }
+  }
+
+  private async turn(): Promise<void> {
+    this.update({ phase: 'mawate', count: 0 })
+    await this.say(MAWATE)
+    await this.wait(TURN_MS)
   }
 
   /** Counts one turn. With `alternating`, the attack changes its side each time, starting with the given one. */
