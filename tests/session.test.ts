@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Category, PartnerOrder, Technique } from '../src/model'
-import { ORDER_ANNOUNCEMENTS, TrainingSession, type Phrase, type SessionOptions } from '../src/session'
+import { ORDER_ANNOUNCEMENTS, planSchedule, TrainingSession, type Block, type CategoryOptions, type Phrase, type ProgramOptions } from '../src/session'
 
 const category: Category = { id: 'c', name: 'C', repetitions: 2, repeatProbability: 0, pauseSeconds: 3 }
 const technique = (id: string, part: Partial<Technique> = {}): Technique => ({
@@ -8,7 +8,7 @@ const technique = (id: string, part: Partial<Technique> = {}): Technique => ({
 })
 
 /** Runs on simulated time. `at` calls an action once that much time has passed. */
-function setup(options: Partial<SessionOptions>, at: [ms: number, action: (s: TrainingSession) => void][] = []) {
+function setup(options: Partial<CategoryOptions> | (Partial<CategoryOptions> & Pick<ProgramOptions, 'program' | 'schedule'>), at: [ms: number, action: (s: TrainingSession) => void][] = []) {
   let now = 0
   const spoken: string[] = []
   const times: number[] = []
@@ -295,4 +295,56 @@ test('partners also greet each other after skipping the last technique, but not 
   const stopped = setup(options, [[40_000, (s) => s.stop()]])
   await stopped.session.run()
   expect(stopped.spoken.at(-1)).toBe('はじめ')
+})
+
+const fixed: Category = { ...category, id: 'fixed', name: 'Kumite', type: 'partner' }
+const free: Category = { ...category, id: 'free', name: 'Jiyu', type: 'free' }
+const blocks: Block[] = [
+  { category, techniques: [technique('A'), technique('B')] },
+  { category: fixed, techniques: [technique('P')], order: 'sides' },
+  { category: free, techniques: [technique('F')] },
+  { category: { ...category, id: 'last', name: 'Kihon' }, techniques: [technique('Z')] },
+]
+
+test('a program runs all categories once, with one greeting around neighbouring partner exercises', async () => {
+  const schedule = await planSchedule({ program: blocks }, () => 500)
+  const { session, spoken, now } = setup({ program: blocks, schedule, repeatProbability: 0.9 })
+  await session.run()
+  const count = ['いち', 'に']
+  expect(spoken).toEqual([
+    START,
+    ...['し', YOI, 'A', ...count, 'やめ', YOI, 'B', ...count, 'やめ'],
+    ...['くみて', ORDER_ANNOUNCEMENTS.sides.text, 'きをつけ', 'おたがいにれい', 'かまえ', YOI, 'P'],
+    ...[...count, 'はんたい', ...count, 'Partnerwechsel.', ...count, 'はんたい', ...count, 'やめ'],
+    ...['じゆ', YOI, 'F', 'はじめ', 'やめ', 'きをつけ', 'おたがいにれい'],
+    ...['きほん', YOI, 'Z', ...count, 'やめ', END],
+  ].map((p) => (p === 'し' ? 'c' : p)))
+  expect(session.log.map((e) => [e.technique.id, e.sets])).toEqual(['A', 'B', 'P', 'F', 'Z'].map((id) => [id, 1]))
+  expect(schedule.totalMs).toBe(now())
+  expect(schedule.starts).toEqual(session.starts)
+})
+
+test('the schedule includes breaks and speed, and skipped techniques shorten the remaining time', async () => {
+  const breaks = { everyMs: 20_000, lengthMs: 60_000 }
+  const plain = await planSchedule({ program: blocks }, () => 500)
+  const paused = await planSchedule({ program: blocks, breaks }, () => 500)
+  expect(paused.totalMs).toBeGreaterThan(plain.totalMs + 60_000)
+  expect((await planSchedule({ program: blocks, pace: 2 }, () => 500)).totalMs).toBeGreaterThan(plain.totalMs)
+
+  const remaining: number[] = []
+  const { session } = setup({ program: blocks, schedule: plain }, [
+    [plain.starts[0] + 2500, (s) => s.skip()],
+    [plain.starts[0] + 2700, (s) => remaining.push(s.remainingMs())],
+  ])
+  await session.run()
+  expect(Math.abs(remaining[0] - (plain.totalMs - plain.starts[1]))).toBeLessThan(1000)
+  expect(session.remainingMs()).toBe(0)
+})
+
+test('a stopped program ends at once', async () => {
+  const schedule = await planSchedule({ program: blocks }, () => 500)
+  const { session, spoken } = setup({ program: blocks, schedule }, [[schedule.starts[2] + 5000, (s) => s.stop()]])
+  await session.run()
+  expect(session.log.map((e) => e.technique.id)).toEqual(['A', 'B'])
+  expect(spoken).not.toContain(END)
 })

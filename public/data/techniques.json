@@ -69,14 +69,16 @@
       "name": "Erwärmung",
       "repetitions": 10,
       "repeatProbability": 0.3,
-      "pauseSeconds": 3
+      "pauseSeconds": 3,
+      "spoken": "じゅんびうんどう"
     },
     {
       "id": "kihon",
       "name": "Kihon Renshu",
       "repetitions": 10,
       "repeatProbability": 0.3,
-      "pauseSeconds": 3
+      "pauseSeconds": 3,
+      "spoken": "きほんれんしゅう"
     },
     {
       "id": "zenshin-kotai",
@@ -84,7 +86,8 @@
       "repetitions": 4,
       "repeatProbability": 0.5,
       "pauseSeconds": 4,
-      "defaultDirection": "zenshinKotai"
+      "defaultDirection": "zenshinKotai",
+      "spoken": "ぜんしんこうたい"
     },
     {
       "id": "21a8a027-c1e6-486c-8197-17b4869a1d6a",
@@ -127,7 +130,8 @@
       "repetitions": 1,
       "repeatProbability": 0.3,
       "pauseSeconds": 5,
-      "type": "free"
+      "type": "free",
+      "spoken": "じゆうくみて"
     }
   ],
   "techniques": [
@@ -1186,7 +1190,8 @@
       "name": "Jiyu Kumite",
       "categoryId": "99389eab-1871-46fa-b228-2416622123ab",
       "beltId": "4kyu",
-      "seconds": 30
+      "seconds": 30,
+      "spoken": "じゆうくみて"
     }
   ]
 }

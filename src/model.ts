@@ -36,6 +36,8 @@ const DEFAULT_ORDER_CHANCES: Record<PartnerOrder, number> = { sides: 34, partner
 export interface Category {
   id: string
   name: string
+  /** Hiragana for the voice, if the name does not lead to the right pronunciation. */
+  spoken?: string
   /** Without it, that is 'normal'. */
   type?: CategoryType
   /** For partner exercises: how likely a session uses each order, in percent. Without it, all are about equally likely. */
@@ -195,6 +197,7 @@ export function catalogProblems(value: unknown): string[] {
     ) {
       problems.push(`${label(x)}: Die Wahrscheinlichkeiten der Reihenfolgen müssen zusammen 100 % ergeben.`)
     } else if (highestCount(x) > 99) problems.push(`${label(x)}: Bei Seitenwechsel nach jedem Angriff sind höchstens 49 Wiederholungen möglich.`)
+    if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
     if (!inRange(x.repeatProbability, 0, MAX_REPEAT)) problems.push(`${label(x)}: Wahrscheinlichkeit ist ungültig.`)
     if (!inRange(x.pauseSeconds, 0, 60)) problems.push(`${label(x)}: Pause muss zwischen 0 und 60 Sekunden liegen.`)
   }
