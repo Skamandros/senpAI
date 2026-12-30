@@ -49,7 +49,12 @@
     },
     {
       "id": "dan",
-      "name": "Dan (Schwarz)",
+      "name": "1. Dan (Schwarz)",
+      "color": "#000000"
+    },
+    {
+      "id": "867c6c26-45da-4f2f-8429-31f961f1da01",
+      "name": "höhere Dan-Grade (Schwarz)",
       "color": "#000000"
     },
     {
@@ -785,7 +790,7 @@
       "id": "e92543bf-0716-4c4b-bf01-2354e300ddc9",
       "name": "Chudan Uchi Otoshi, Yoko Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 4,
       "direction": "mawate"
     },
@@ -793,7 +798,7 @@
       "id": "6614ef9a-9023-4675-b0cb-e4c9319679f7",
       "name": "Chudan Uchi Otoshi, Yoko Geri, Tobi Komi Yoko Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 5,
       "direction": "mawate"
     },
@@ -801,42 +806,42 @@
       "id": "8916ba93-5799-43ff-a95b-f893ee13e704",
       "name": "Naname Shuto Uke",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 3
     },
     {
       "id": "bea0085b-d21a-4c99-a764-e8da6e7fd85f",
       "name": "Naname Kake Uke",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 3
     },
     {
       "id": "d594f39a-2f63-428d-bfaa-72ba6893be9c",
       "name": "Naname Ryote Kake Uke",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 3
     },
     {
       "id": "c78b2fa0-9f3a-4af2-bfcb-e4966dee261f",
       "name": "Naname Shuto Uke, Mae Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 4
     },
     {
       "id": "46d3bf68-1e96-443d-8f72-683d5d7b5b65",
       "name": "Naname Kake Uke, Mae Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 4
     },
     {
       "id": "722cdbba-addf-4fb7-9214-7484c4542091",
       "name": "Naname Ryote Kake Uke, Mae Geri",
       "categoryId": "zenshin-kotai",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 4
     },
     {
@@ -1146,14 +1151,14 @@
       "id": "62822f82-9c57-4792-9758-70f35c67ef20",
       "name": "Kata Pinan Godan",
       "categoryId": "kata",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 60
     },
     {
       "id": "9581e9fd-e155-42f5-ad0e-1c7da845d88f",
       "name": "Kata Wanchin",
       "categoryId": "kata",
-      "beltId": "dan",
+      "beltId": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "seconds": 90
     },
     {
@@ -1162,6 +1167,13 @@
       "categoryId": "kata",
       "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
       "seconds": 90
+    },
+    {
+      "id": "bbdc0614-3e65-4cf0-9c17-e602770c8a75",
+      "name": "Uke No Renshu",
+      "categoryId": "zenshin-kotai",
+      "beltId": "dan",
+      "seconds": 3
     }
   ]
 }
