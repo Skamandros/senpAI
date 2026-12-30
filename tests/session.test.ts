@@ -265,9 +265,9 @@ test('a partner session draws one order and keeps it', async () => {
   })
   await session.run()
   expect(session.order).toBe('alternating')
-  expect(spoken.slice(0, 6)).toEqual([START, ORDER_ANNOUNCEMENTS.alternating.text, 'きをつけ', 'れい', 'かまえ', YOI])
-  expect(spoken.slice(-4)).toEqual(['やめ', 'きをつけ', 'れい', END])
-  expect(spoken.filter((p) => p === 'れい')).toHaveLength(2)
+  expect(spoken.slice(0, 6)).toEqual([START, ORDER_ANNOUNCEMENTS.alternating.text, 'きをつけ', 'おたがいにれい', 'かまえ', YOI])
+  expect(spoken.slice(-4)).toEqual(['やめ', 'きをつけ', 'おたがいにれい', END])
+  expect(spoken.filter((p) => p === 'おたがいにれい')).toHaveLength(2)
   expect(spoken.filter((p) => p === ORDER_ANNOUNCEMENTS.alternating.text)).toHaveLength(1)
   const sets = spoken.filter((p) => p === 'やめ').length
   expect(sets).toBeGreaterThan(1)
@@ -283,7 +283,7 @@ test('a free partner exercise is one round between two greetings', async () => {
     pace: 2,
   })
   await session.run()
-  expect(spoken).toEqual([START, 'きをつけ', 'れい', 'かまえ', YOI, 'A', 'はじめ', 'やめ', 'きをつけ', 'れい', END])
+  expect(spoken).toEqual([START, 'きをつけ', 'おたがいにれい', 'かまえ', YOI, 'A', 'はじめ', 'やめ', 'きをつけ', 'おたがいにれい', END])
   expect(times[7] - times[6]).toBe(60_000)
 })
 
@@ -291,7 +291,7 @@ test('partners also greet each other after skipping the last technique, but not 
   const options = { category: { ...category, type: 'free' as const }, techniques: [technique('A', { seconds: 60 })], durationMs: 30_000 }
   const skipped = setup(options, [[40_000, (s) => s.skip()]])
   await skipped.session.run()
-  expect(skipped.spoken.slice(-4)).toEqual(['はじめ', 'きをつけ', 'れい', END])
+  expect(skipped.spoken.slice(-4)).toEqual(['はじめ', 'きをつけ', 'おたがいにれい', END])
   const stopped = setup(options, [[40_000, (s) => s.stop()]])
   await stopped.session.run()
   expect(stopped.spoken.at(-1)).toBe('はじめ')

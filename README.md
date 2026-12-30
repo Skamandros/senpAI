@@ -20,7 +20,7 @@ Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voi
 - **Freie Partnerübung**: one round for the duration of the technique, without counting or changes. The training speed does not apply.
 - **Kata**: "Ki o tsuke", "Rei", "Kamae" and "Hajime" come before each Kata.
 
-Sessions with a partner start with "Ki o tsuke", "Rei", "Kamae" and end with "Ki o tsuke", "Rei".
+Sessions with a partner start with "Ki o tsuke", "Otagai ni rei", "Kamae" and end with "Ki o tsuke", "Otagai ni rei".
 
 ## Hosting
 
