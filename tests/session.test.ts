@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Category, PartnerOrder, Technique } from '../src/model'
-import { TrainingSession, type Phrase, type SessionOptions } from '../src/session'
+import { ORDER_ANNOUNCEMENTS, TrainingSession, type Phrase, type SessionOptions } from '../src/session'
 
 const category: Category = { id: 'c', name: 'C', repetitions: 2, repeatProbability: 0, pauseSeconds: 3 }
 const technique = (id: string, part: Partial<Technique> = {}): Technique => ({
@@ -233,7 +233,7 @@ test('partner exercises cover every side and partner in the chosen order', async
       },
     })
     await session.run()
-    return { spoken: spoken.slice(3, -2), attacks }
+    return { spoken: spoken.slice(4, -2), attacks }
   }
   const sides = await run(partner('sides'))
   expect(sides.spoken).toEqual(['いち', 'に', 'はんたい', 'いち', 'に', PARTNER, 'いち', 'に', 'はんたい', 'いち', 'に'])
@@ -264,6 +264,8 @@ test('a partner session draws one order and keeps it', async () => {
   })
   await session.run()
   expect(session.order).toBe('alternating')
+  expect(spoken.slice(0, 3)).toEqual([START, ORDER_ANNOUNCEMENTS.alternating.text, YOI])
+  expect(spoken.filter((p) => p === ORDER_ANNOUNCEMENTS.alternating.text)).toHaveLength(1)
   const sets = spoken.filter((p) => p === 'やめ').length
   expect(sets).toBeGreaterThan(1)
   expect(spoken.filter((p) => p === 'Partnerwechsel.')).toHaveLength(sets)

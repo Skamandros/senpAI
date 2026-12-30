@@ -75,6 +75,12 @@ export const KAMAE = ja('かまえ', 'Kamae')
 /** Not called "kōtai", because that sounds like the command for going backwards. */
 export const PARTNER_CHANGE = de('Partnerwechsel.')
 export const BEGIN = de('Das Training beginnt.')
+/** Said once at the start of a partner session, so that nobody has to look at the phone. */
+export const ORDER_ANNOUNCEMENTS: Record<PartnerOrder, Phrase> = {
+  sides: de('Partner A greift erst rechts an, dann links. Danach greift Partner B an.'),
+  partners: de('Erst greifen beide Partner nacheinander rechts an, dann beide links.'),
+  alternating: de('Partner A wechselt nach jedem Angriff die Seite. Danach greift Partner B an.'),
+}
 export const END = de('Das Training ist beendet.')
 /** For testing the voices before a session. */
 export const VOICE_TEST_GERMAN = de('Ich zähle für dich.')
@@ -209,7 +215,7 @@ export class TrainingSession {
   /** Must be called directly from a tap: phones only allow speech that starts there. */
   async run(): Promise<void> {
     if (this.options.techniques.length === 0) throw new Error('No techniques to train')
-    await this.guard(() => this.say(BEGIN))
+    await this.guard(() => this.begin())
     for (let first = true; ; first = false) {
       if (!first) await this.rest()
       if (this.stopped || this.remainingMs() <= 0) break
@@ -219,6 +225,13 @@ export class TrainingSession {
     }
     if (!this.stopped) await this.guard(() => this.say(END))
     this.update({ phase: 'done', paused: false })
+  }
+
+  private async begin(): Promise<void> {
+    await this.say(BEGIN)
+    if (!this.order) return
+    await this.say(ORDER_ANNOUNCEMENTS[this.order])
+    await this.wait(SHORT_MS)
   }
 
   private async guard(action: () => Promise<void>): Promise<void> {

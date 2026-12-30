@@ -16,7 +16,7 @@ Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voi
 ### Category types
 
 - **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai.
-- **Partnerübung**: both partners attack with both sides. Each session draws one of three orders of attack and keeps it. The technique management sets how likely each order is.
+- **Partnerübung**: both partners attack with both sides. Each session draws one of three orders of attack, announces it at the start and keeps it. The technique management sets how likely each order is.
 - **Kata**: "Ki o tsuke", "Rei", "Kamae" and "Hajime" come before each Kata.
 
 ## Hosting

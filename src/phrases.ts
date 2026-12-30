@@ -11,6 +11,7 @@ import {
   KI_O_TSUKE,
   KOTAI,
   MAWATE,
+  ORDER_ANNOUNCEMENTS,
   PARTNER_CHANGE,
   REI,
   techniquePhrase,
@@ -41,6 +42,6 @@ export function recordingList(catalog: Catalog): { phrases: string[]; fast: stri
   return {
     phrases: japanesePhrases(catalog),
     fast: numbers(catalog),
-    german: [BEGIN, END, PARTNER_CHANGE, VOICE_TEST_GERMAN].map((p) => p.text),
+    german: [BEGIN, ...Object.values(ORDER_ANNOUNCEMENTS), END, PARTNER_CHANGE, VOICE_TEST_GERMAN].map((p) => p.text),
   }
 }
