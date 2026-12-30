@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import type { Category, Technique } from '../src/model'
+import type { Category, PartnerOrder, Technique } from '../src/model'
 import { TrainingSession, type Phrase, type SessionOptions } from '../src/session'
 
 const category: Category = { id: 'c', name: 'C', repetitions: 2, repeatProbability: 0, pauseSeconds: 3 }
@@ -212,4 +212,60 @@ test('a single repetition on two sides starts with hajime on each side', async (
   const { session, spoken } = setup({ category: { ...category, repetitions: 1 }, techniques: [technique('A', { direction: 'twoSided' })] })
   await session.run()
   expect(spoken.slice(3, -1)).toEqual(['はじめ', 'はんたい', 'はじめ', 'やめ'])
+})
+
+test('partner exercises cover every side and partner in the chosen order', async () => {
+  const PARTNER = 'Partnerwechsel.'
+  const partner = (order: PartnerOrder): Category => ({
+    ...category,
+    type: 'partner',
+    orderChances: { sides: 0, partners: 0, alternating: 0, [order]: 100 },
+    defaultDirection: 'twoSided',
+  })
+  const run = async (c: Category) => {
+    const attacks: string[] = []
+    const { session, spoken } = setup({
+      category: c,
+      onChange: (s) => {
+        if (s.phase !== 'work') return
+        const attack = `${s.attack!.partner} ${s.attack!.side} ${s.count}`
+        if (attacks.at(-1) !== attack) attacks.push(attack)
+      },
+    })
+    await session.run()
+    return { spoken: spoken.slice(3, -2), attacks }
+  }
+  const sides = await run(partner('sides'))
+  expect(sides.spoken).toEqual(['いち', 'に', 'はんたい', 'いち', 'に', PARTNER, 'いち', 'に', 'はんたい', 'いち', 'に'])
+  expect(sides.attacks.filter((a) => a.endsWith('1'))).toEqual(['A right 1', 'A left 1', 'B right 1', 'B left 1'])
+
+  const partners = await run(partner('partners'))
+  expect(partners.spoken).toEqual(['いち', 'に', PARTNER, 'いち', 'に', PARTNER, 'はんたい', 'いち', 'に', PARTNER, 'いち', 'に'])
+  expect(partners.attacks.filter((a) => a.endsWith('1'))).toEqual(['A right 1', 'B right 1', 'A left 1', 'B left 1'])
+
+  const alternating = await run(partner('alternating'))
+  expect(alternating.spoken).toEqual(['いち', 'に', 'さん', 'し', PARTNER, 'いち', 'に', 'さん', 'し'])
+})
+
+test('a kata starts with its ceremony and ignores repetitions', async () => {
+  const { session, spoken, times } = setup({ category: { ...category, type: 'kata', repetitions: 5 }, techniques: [technique('A', { direction: 'twoSided' })] })
+  await session.run()
+  expect(spoken).toEqual([START, YOI, 'A', 'きをつけ', 'れい', 'かまえ', 'はじめ', 'やめ', END])
+  // Speaking takes 500 ms here.
+  expect([3, 4, 5].map((i) => times[i + 1] - times[i] - 500)).toEqual([2000, 3000, 3000])
+})
+
+test('a partner session draws one order and keeps it', async () => {
+  const draws = [0.99]
+  const { session, spoken } = setup({
+    category: { ...category, type: 'partner', orderChances: { sides: 50, partners: 40, alternating: 10 } },
+    durationMs: 120_000,
+    random: () => draws.shift() ?? 0,
+  })
+  await session.run()
+  expect(session.order).toBe('alternating')
+  const sets = spoken.filter((p) => p === 'やめ').length
+  expect(sets).toBeGreaterThan(1)
+  expect(spoken.filter((p) => p === 'Partnerwechsel.')).toHaveLength(sets)
+  expect(spoken).not.toContain('はんたい')
 })

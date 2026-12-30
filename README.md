@@ -13,6 +13,12 @@ All phrases are recorded, so they sound the same and equally loud on every phone
 
 Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voicevox_vvm) require this credit wherever the recordings are used.
 
+### Category types
+
+- **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai.
+- **Partnerübung**: both partners attack with both sides. Each session draws one of three orders of attack and keeps it. The technique management sets how likely each order is.
+- **Kata**: "Ki o tsuke", "Rei", "Kamae" and "Hajime" come before each Kata.
+
 ## Hosting
 
 In the repository settings under *Pages*, set the source to *GitHub Actions* once. Every push to `main` is then tested and deployed.

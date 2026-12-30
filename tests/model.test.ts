@@ -3,7 +3,7 @@ import data from '../public/data/techniques.json'
 import { decodeBase64, encodeBase64 } from '../src/github'
 import { japanesePhrases } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
-import { beltBackground, catalogProblems, upgradeCatalog, eligibleTechniques, type Catalog } from '../src/model'
+import { beltBackground, catalogProblems, eligibleTechniques, pickOrder, upgradeCatalog, type Catalog } from '../src/model'
 
 const catalog: Catalog = data as Catalog
 
@@ -70,4 +70,19 @@ test('upgrades techniques with the former checkboxes', () => {
 test('rejects an unknown direction', () => {
   const [first, ...rest] = catalog.techniques
   expect(catalogProblems({ ...catalog, techniques: [{ ...first, direction: 'x' as never }, ...rest] })).toHaveLength(1)
+})
+
+test('category types', () => {
+  const [first, ...rest] = catalog.categories
+  const check = (part: object) => catalogProblems({ ...catalog, categories: [{ ...first, ...part }, ...rest] })
+  const chances = (sides: number, partners: number, alternating: number) => ({ type: 'partner' as const, orderChances: { sides, partners, alternating } })
+  expect(check({ type: 'partner', repetitions: 49 })).toEqual([])
+  expect(check({ type: 'partner', repetitions: 50 })).toHaveLength(1)
+  expect(check({ ...chances(50, 50, 0), repetitions: 50 })).toEqual([])
+  expect(check(chances(50, 40, 0))).toHaveLength(1)
+  expect(check({ orderChances: null })).toHaveLength(1)
+  expect(check({ type: 'x' })).toHaveLength(1)
+  const partner = { ...first, ...chances(20, 30, 50), repetitions: 10 }
+  expect([0, 0.19, 0.2, 0.49, 0.5, 0.99].map((r) => pickOrder(partner, r))).toEqual(['sides', 'sides', 'partners', 'partners', 'alternating', 'alternating'])
+  expect(japanesePhrases({ ...catalog, categories: [partner] })).toContain('にじゅう')
 })

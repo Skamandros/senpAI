@@ -43,6 +43,7 @@ GERMAN = ROOT / "voice" / "german"
 GERMAN_FILES = {
     "Das Training beginnt.": "start.wav",
     "Das Training ist beendet.": "end.wav",
+    "Partnerwechsel.": "partner.wav",
     "Ich zähle für dich.": "test.wav",
 }
 

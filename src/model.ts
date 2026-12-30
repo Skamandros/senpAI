@@ -16,10 +16,30 @@ export const DIRECTIONS = {
 } as const
 export type Direction = keyof typeof DIRECTIONS
 
+export const CATEGORY_TYPES = {
+  normal: 'Einzelübung',
+  partner: 'Partnerübung',
+  kata: 'Kata',
+} as const
+export type CategoryType = keyof typeof CATEGORY_TYPES
+
+/** In which order two partners practise both sides of an attack. */
+export const PARTNER_ORDERS = {
+  sides: 'Erst beide Seiten, dann Partnerwechsel',
+  partners: 'Partnerwechsel nach jeder Seite',
+  alternating: 'Seitenwechsel nach jedem Angriff',
+} as const
+export type PartnerOrder = keyof typeof PARTNER_ORDERS
+const DEFAULT_ORDER_CHANCES: Record<PartnerOrder, number> = { sides: 34, partners: 33, alternating: 33 }
+
 export interface Category {
   id: string
   name: string
-  /** Repetitions per side and direction in one set. 1 means "no counting", e.g. for Kata. */
+  /** Without it, that is 'normal'. */
+  type?: CategoryType
+  /** For partner exercises: how likely a session uses each order, in percent. Without it, all are about equally likely. */
+  orderChances?: Record<PartnerOrder, number>
+  /** Repetitions per side and direction in one set. 1 means "no counting". Ignored for Kata, which have one. */
   repetitions: number
   /** Suggested chance (0 to MAX_REPEAT) that another set of the same technique follows. */
   repeatProbability: number
@@ -63,7 +83,45 @@ export const SECOND_STEPS = [
   0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300,
 ]
 
+export function orderChances(category: Category): Record<PartnerOrder, number> {
+  return category.orderChances ?? DEFAULT_ORDER_CHANCES
+}
+
+/** In percent, without the tiny errors of adding decimals. */
+export function sumOfChances(chances: Record<PartnerOrder, number>): number {
+  const sum = (Object.keys(PARTNER_ORDERS) as PartnerOrder[]).reduce((total, order) => total + chances[order], 0)
+  return Math.round(sum * 100) / 100
+}
+
+/** Picks the order for one training session, with `random` from 0 to below 1. */
+export function pickOrder(category: Category, random: number): PartnerOrder {
+  const chances = (Object.entries(orderChances(category)) as [PartnerOrder, number][]).filter(([, chance]) => chance > 0)
+  let rest = random * chances.reduce((sum, [, chance]) => sum + chance, 0)
+  for (const [order, chance] of chances) {
+    rest -= chance
+    if (rest < 0) return order
+  }
+  return chances.at(-1)?.[0] ?? 'sides'
+}
+
+/** How far one count goes. Partners who change sides after each attack count both sides together. */
+export function countOf(category: Category, order?: PartnerOrder): number {
+  if (category.type === 'kata') return 1
+  return category.type === 'partner' && order === 'alternating' ? category.repetitions * 2 : category.repetitions
+}
+
+/** The highest number that a session of this category can need. */
+export function highestCount(category: Category): number {
+  return countOf(category, orderChances(category).alternating > 0 ? 'alternating' : undefined)
+}
+
+/** Partner exercises and Kata have their own sequence, so the direction does not apply to them. */
+export function hasDirection(category: Category | undefined): boolean {
+  return !category?.type || category.type === 'normal'
+}
+
 export function directionOf(technique: Technique, category: Category | undefined): Direction {
+  if (!hasDirection(category)) return 'none'
   return technique.direction ?? category?.defaultDirection ?? 'none'
 }
 
@@ -120,6 +178,17 @@ export function catalogProblems(value: unknown): string[] {
     if (!Number.isInteger(x.repetitions) || !inRange(x.repetitions, 1, 99)) {
       problems.push(`${label(x)}: Wiederholungen müssen zwischen 1 und 99 liegen.`)
     }
+    if (x.type !== undefined && !(typeof x.type === 'string' && Object.hasOwn(CATEGORY_TYPES, x.type))) {
+      problems.push(`${label(x)}: Art ist ungültig.`)
+    }
+    const chances: unknown = x.orderChances === undefined ? DEFAULT_ORDER_CHANCES : x.orderChances
+    if (
+      !isObject(chances) ||
+      !(Object.keys(PARTNER_ORDERS) as PartnerOrder[]).every((order) => inRange(chances[order], 0, 100)) ||
+      sumOfChances(chances as Record<PartnerOrder, number>) !== 100
+    ) {
+      problems.push(`${label(x)}: Die Wahrscheinlichkeiten der Reihenfolgen müssen zusammen 100 % ergeben.`)
+    } else if (highestCount(x) > 99) problems.push(`${label(x)}: Bei Seitenwechsel nach jedem Angriff sind höchstens 49 Wiederholungen möglich.`)
     if (!inRange(x.repeatProbability, 0, MAX_REPEAT)) problems.push(`${label(x)}: Wahrscheinlichkeit ist ungültig.`)
     if (!inRange(x.pauseSeconds, 0, 60)) problems.push(`${label(x)}: Pause muss zwischen 0 und 60 Sekunden liegen.`)
   }

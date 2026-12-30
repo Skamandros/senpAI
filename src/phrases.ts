@@ -1,5 +1,5 @@
 import { japaneseNumber } from './japanese'
-import type { Catalog } from './model'
+import { highestCount, type Catalog } from './model'
 import {
   AGAIN,
   BEGIN,
@@ -7,8 +7,12 @@ import {
   END,
   HAJIME,
   HANTAI,
+  KAMAE,
+  KI_O_TSUKE,
   KOTAI,
   MAWATE,
+  PARTNER_CHANGE,
+  REI,
   techniquePhrase,
   VOICE_TEST,
   VOICE_TEST_GERMAN,
@@ -17,7 +21,7 @@ import {
 } from './session'
 
 function numbers(catalog: Catalog): string[] {
-  const highest = Math.max(3, ...catalog.categories.map((c) => c.repetitions))
+  const highest = Math.max(3, ...catalog.categories.map(highestCount))
   return Array.from({ length: highest }, (_, i) => japaneseNumber(i + 1))
 }
 
@@ -25,7 +29,7 @@ function numbers(catalog: Catalog): string[] {
 export function japanesePhrases(catalog: Catalog): string[] {
   return [
     ...new Set([
-      ...[YOI, HAJIME, HANTAI, YAME, AGAIN, BREATHE, MAWATE, KOTAI, VOICE_TEST].map((p) => p.text),
+      ...[YOI, HAJIME, HANTAI, YAME, AGAIN, BREATHE, MAWATE, KOTAI, KI_O_TSUKE, REI, KAMAE, VOICE_TEST].map((p) => p.text),
       ...numbers(catalog),
       ...catalog.techniques.map((t) => techniquePhrase(t).text),
     ]),
@@ -37,6 +41,6 @@ export function recordingList(catalog: Catalog): { phrases: string[]; fast: stri
   return {
     phrases: japanesePhrases(catalog),
     fast: numbers(catalog),
-    german: [BEGIN, END, VOICE_TEST_GERMAN].map((p) => p.text),
+    german: [BEGIN, END, PARTNER_CHANGE, VOICE_TEST_GERMAN].map((p) => p.text),
   }
 }

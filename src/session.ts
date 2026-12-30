@@ -1,5 +1,5 @@
 import { japaneseNumber, romajiToKana } from './japanese'
-import { directionOf, type Category, type Technique } from './model'
+import { countOf, directionOf, pickOrder, type Category, type PartnerOrder, type Technique } from './model'
 
 export type Phrase = { lang: 'de'; text: string } | { lang: 'ja'; text: string; fallback: string; fast?: boolean }
 
@@ -14,7 +14,12 @@ export interface Clock {
   sleep(ms: number): Promise<void>
 }
 
-export type Phase = 'start' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'rest' | 'break' | 'done'
+export type Phase = 'start' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'kamae' | 'rest' | 'break' | 'done'
+
+export interface Attack {
+  partner: 'A' | 'B'
+  side: 'right' | 'left'
+}
 
 export interface SessionState {
   phase: Phase
@@ -23,6 +28,8 @@ export interface SessionState {
   /** Number of the current set of this technique, from 1. */
   set: number
   side: 1 | 2
+  /** Who attacks with which side, in partner exercises. */
+  attack?: Attack
   /** Current repetition, 0 before the first one. */
   count: number
 }
@@ -62,6 +69,11 @@ export const HANTAI = ja('はんたい', 'Hantai')
 export const YOI = ja('ようい', 'Joi')
 export const AGAIN = ja('もういっかい', 'Moo ikkai')
 export const BREATHE = ja('しんこきゅう', 'Schin kokjuu')
+export const KI_O_TSUKE = ja('きをつけ', 'Ki o tske')
+export const REI = ja('れい', 'Reh')
+export const KAMAE = ja('かまえ', 'Kamae')
+/** Not called "kōtai", because that sounds like the command for going backwards. */
+export const PARTNER_CHANGE = de('Partnerwechsel.')
 export const BEGIN = de('Das Training beginnt.')
 export const END = de('Das Training ist beendet.')
 /** For testing the voices before a session. */
@@ -73,6 +85,33 @@ const NUMBER_FALLBACK = ['Itschi', 'Ni', 'Sann', 'Schi', 'Go', 'Rokku', 'Schitsc
 function numberPhrase(n: number, fast: boolean): Phrase {
   return { lang: 'ja', text: japaneseNumber(n), fallback: NUMBER_FALLBACK[n - 1] ?? String(n), fast }
 }
+
+/** The turns of a partner exercise, each with the commands that lead to it. */
+const PARTNER_TURNS: Record<PartnerOrder, { attack: Attack; cues: ('partner' | 'side')[] }[]> = {
+  sides: [
+    { attack: { partner: 'A', side: 'right' }, cues: [] },
+    { attack: { partner: 'A', side: 'left' }, cues: ['side'] },
+    { attack: { partner: 'B', side: 'right' }, cues: ['partner'] },
+    { attack: { partner: 'B', side: 'left' }, cues: ['side'] },
+  ],
+  partners: [
+    { attack: { partner: 'A', side: 'right' }, cues: [] },
+    { attack: { partner: 'B', side: 'right' }, cues: ['partner'] },
+    { attack: { partner: 'A', side: 'left' }, cues: ['partner', 'side'] },
+    { attack: { partner: 'B', side: 'left' }, cues: ['partner'] },
+  ],
+  alternating: [
+    { attack: { partner: 'A', side: 'right' }, cues: [] },
+    { attack: { partner: 'B', side: 'right' }, cues: ['partner'] },
+  ],
+}
+
+/** The ceremony before a Kata, with the pause after each command. */
+const KATA_OPENING = [
+  { phase: 'kiotsuke', phrase: KI_O_TSUKE, pauseMs: 2000 },
+  { phase: 'rei', phrase: REI, pauseMs: 3000 },
+  { phase: 'kamae', phrase: KAMAE, pauseMs: 3000 },
+] as const
 
 const TURN_MS = 1500
 /** Extra time after the first counts, to get into the technique. */
@@ -104,6 +143,8 @@ export class TrainingSession {
   private state: SessionState = { phase: 'start', paused: false, set: 1, side: 1, count: 0 }
   private readonly clock: Clock
   private readonly random: () => number
+  /** For partner exercises, the same for the whole session. */
+  readonly order?: PartnerOrder
   private startedAt = 0
   private pausedMs = 0
   private pausedAt?: number
@@ -118,6 +159,7 @@ export class TrainingSession {
   constructor(private readonly options: SessionOptions) {
     this.clock = options.clock ?? browserClock
     this.random = options.random ?? Math.random
+    if (options.category.type === 'partner') this.order = pickOrder(options.category, this.random())
     this.startedAt = this.clock.now()
   }
 
@@ -234,7 +276,8 @@ export class TrainingSession {
 
   private async practise(technique: Technique): Promise<void> {
     const { category, repeatProbability } = this.options
-    this.update({ phase: 'yoi', technique: undefined, set: 1, side: 1, count: 0 })
+    const attack = this.order && PARTNER_TURNS[this.order][0].attack
+    this.update({ phase: 'yoi', technique: undefined, set: 1, side: 1, attack, count: 0 })
     await this.say(YOI)
     await this.wait(SHORT_MS)
     this.update({ phase: 'ready', technique })
@@ -244,7 +287,7 @@ export class TrainingSession {
       if (set > 1) {
         this.update({ phase: 'rest', count: 0 })
         await this.wait(SHORT_MS)
-        this.update({ phase: 'ready', set, side: 1 })
+        this.update({ phase: 'ready', set, side: 1, attack })
         await this.say(AGAIN)
       }
       await this.wait(category.pauseSeconds * 1000)
@@ -255,6 +298,34 @@ export class TrainingSession {
   }
 
   private async performSet(technique: Technique): Promise<void> {
+    if (this.order) await this.performWithPartner(technique, this.order)
+    else if (this.options.category.type === 'kata') await this.performKata(technique)
+    else await this.performAlone(technique)
+    await this.say(YAME)
+  }
+
+  private async performKata(technique: Technique): Promise<void> {
+    for (const { phase, phrase, pauseMs } of KATA_OPENING) {
+      this.update({ phase })
+      await this.say(phrase)
+      await this.wait(pauseMs)
+    }
+    await this.count(technique)
+  }
+
+  private async performWithPartner(technique: Technique, order: PartnerOrder): Promise<void> {
+    const { pauseSeconds } = this.options.category
+    for (const { attack, cues } of PARTNER_TURNS[order]) {
+      for (const phase of cues) {
+        this.update({ phase, attack, count: 0 })
+        await this.say(phase === 'partner' ? PARTNER_CHANGE : HANTAI)
+      }
+      if (cues.length > 0) await this.wait(pauseSeconds * 1000)
+      await this.count(technique, order === 'alternating' ? attack : undefined)
+    }
+  }
+
+  private async performAlone(technique: Technique): Promise<void> {
     await this.count(technique)
     switch (directionOf(technique, this.options.category)) {
       case 'twoSided':
@@ -276,11 +347,11 @@ export class TrainingSession {
         await this.count(technique)
         break
     }
-    await this.say(YAME)
   }
 
-  private async count(technique: Technique): Promise<void> {
-    const { repetitions } = this.options.category
+  /** Counts one turn. With `alternating`, the attack changes its side each time, starting with the given one. */
+  private async count(technique: Technique, alternating?: Attack): Promise<void> {
+    const repetitions = countOf(this.options.category, this.order)
     const seconds = technique.seconds * (this.options.pace ?? 1)
     const interval = seconds * 1000
     let end = this.elapsedMs()
@@ -288,6 +359,7 @@ export class TrainingSession {
       // Catch up on small delays, so that they do not add up at a fast pace, but never rush after a long one.
       end = Math.max(end, this.elapsedMs() - interval / 2) + interval * (repetitions > 1 ? (LEAD_IN[n - 1] ?? 1) : 1)
       this.update({ phase: 'work', count: n })
+      if (alternating) this.update({ attack: { ...alternating, side: n % 2 === 1 ? 'right' : 'left' } })
       await this.say(repetitions > 1 ? numberPhrase(n, seconds < FAST_BELOW_SECONDS) : HAJIME)
       await this.wait(end - this.elapsedMs())
     }
