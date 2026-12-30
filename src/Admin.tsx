@@ -395,7 +395,7 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
             {TURN_LABELS[directionOf(t, category)]}
             {countOf(category, t) === MAX_COUNT
               ? '. Weiter zählt SenpAI nicht, deshalb kann die Technik kürzer dauern als eingestellt.'
-              : `, damit die Technik bei Prüfungsgeschwindigkeit etwa ${category.targetSeconds} Sekunden dauert.`}
+              : ` bei Prüfungsgeschwindigkeit, damit die Technik etwa ${category.targetSeconds} Sekunden dauert.`}
           </small>
         )}
       </label>
@@ -576,7 +576,7 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                 <SelectField
                   label="Wiederholungen"
                   options={COUNTING}
-                  hint={c.targetSeconds === undefined ? 'Jede Technik gleich oft.' : 'Jede Technik ungefähr gleich lange, egal wie lange eine Wiederholung dauert. Beide Seiten zählen zusammen. Bei langsamerem Tempo dauert es länger.'}
+                  hint={c.targetSeconds === undefined ? 'Jede Technik gleich oft.' : 'Jede Technik ungefähr gleich lange, egal wie lange eine Wiederholung dauert. Beide Seiten zählen zusammen. Bei langsamerem Tempo sind es weniger Wiederholungen.'}
                   value={c.targetSeconds === undefined ? 'fixed' : 'time'}
                   onChange={(counting) => change({ targetSeconds: counting === 'time' ? DEFAULT_TARGET_SECONDS : undefined })}
                 />

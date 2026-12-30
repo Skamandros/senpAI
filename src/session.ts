@@ -223,7 +223,7 @@ export class TrainingSession {
 
   /** How far one count of this technique goes. */
   repetitions(technique: Technique): number {
-    return countOf(this.category, technique, this.order)
+    return countOf(this.category, technique, this.order, this.options.pace)
   }
 
   /** Training time so far, without pauses. */
