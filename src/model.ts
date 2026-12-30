@@ -44,7 +44,7 @@ export interface Category {
   orderChances?: Record<PartnerOrder, number>
   /** Repetitions per side and direction in one set. 1 means "no counting". Ignored for Kata and free partner exercises, which have one. */
   repetitions: number
-  /** For single exercises: practise each technique for about this long at the exam speed, instead of a fixed number of repetitions. */
+  /** For single exercises: practise each technique for about this long, instead of a fixed number of repetitions. */
   targetSeconds?: number
   /** Suggested chance (0 to MAX_REPEAT) that another set of the same technique follows. */
   repeatProbability: number
@@ -121,20 +121,23 @@ export function hasTargetTime(category: Category): boolean {
 
 /**
  * How far one count goes. Partners who change sides after each attack count both sides together. With a target
- * time, it is the number that comes closest to it at the exam speed, including both sides or directions. A slower
- * speed keeps the number, so the technique takes longer.
+ * time, it is the number that comes closest to it, including both sides or directions. `pace` stretches repetitions,
+ * so a slower speed means fewer of them.
  */
-export function countOf(category: Category, technique: Technique, order?: PartnerOrder): number {
+export function countOf(category: Category, technique: Technique, order?: PartnerOrder, pace = 1): number {
   if (category.type === 'kata' || category.type === 'free') return 1
   if (hasTargetTime(category)) {
     const turns = directionOf(technique, category) === 'none' ? 1 : 2
-    const fitting = category.targetSeconds! / turns / technique.seconds - LEAD_IN_EXTRA
-    return Math.min(MAX_COUNT, Math.max(1, Math.round(fitting)))
+    const fitting = category.targetSeconds! / turns / (technique.seconds * pace)
+    const count = Math.max(2, Math.round(fitting - LEAD_IN_EXTRA))
+    // A single repetition has no lead-in.
+    if (Math.abs(1 - fitting) < Math.abs(count + LEAD_IN_EXTRA - fitting)) return 1
+    return Math.min(MAX_COUNT, count)
   }
   return category.type === 'partner' && order === 'alternating' ? category.repetitions * 2 : category.repetitions
 }
 
-/** The highest number that a session of this category can need. */
+/** The highest number that a session of this category can need, at the fastest speed. */
 export function highestCount(category: Category, techniques: Technique[]): number {
   const order = orderChances(category).alternating > 0 ? 'alternating' : undefined
   return Math.max(0, ...techniques.filter((t) => t.categoryId === category.id).map((t) => countOf(category, t, order)))
