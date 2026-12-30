@@ -165,7 +165,8 @@
       "categoryId": "kihon",
       "beltId": "8kyu",
       "seconds": 2,
-      "direction": "twoSided"
+      "direction": "twoSided",
+      "buildsOn": "bb4017ee-69f4-49a8-9f76-c6fc69a76f52"
     },
     {
       "id": "kihon-6",
@@ -190,7 +191,8 @@
       "spoken": "しゅとううけ",
       "categoryId": "kihon",
       "beltId": "5kyu",
-      "seconds": 1.5
+      "seconds": 1.5,
+      "buildsOn": "90a544da-e545-4e1d-ba2d-6b33d11e8de3"
     },
     {
       "id": "kihon-9",
@@ -472,7 +474,8 @@
       "categoryId": "kihon",
       "beltId": "7kyu",
       "seconds": 2,
-      "direction": "twoSided"
+      "direction": "twoSided",
+      "buildsOn": "f8142d57-8ca8-46d1-a2b0-888a1429641d"
     },
     {
       "id": "f19ebb8b-3902-46ca-9352-e5e488e0cda1",
@@ -592,21 +595,24 @@
       "name": "Jodan Uke, Chudan Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2
+      "seconds": 2,
+      "buildsOn": "a99310c1-f3b0-45b5-a0e7-4b24f06489a2"
     },
     {
       "id": "4d55b02b-9f10-44f0-9b71-521544d18b6a",
       "name": "Chudan Uke, Chudan Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2
+      "seconds": 2,
+      "buildsOn": "4cec4481-576e-4d40-813b-1d663fb85ac4"
     },
     {
       "id": "6d161c9e-d729-4af0-bedf-57687d90432d",
       "name": "Gedan Barai, Chudan Tsuki",
       "categoryId": "zenshin-kotai",
       "beltId": "7kyu",
-      "seconds": 2
+      "seconds": 2,
+      "buildsOn": "3d2e0ee5-daae-484f-82d4-3fb54c6ef2e2"
     },
     {
       "id": "2be18bcf-a235-42ba-8d1a-124b6c46c959",
@@ -672,14 +678,16 @@
       "name": "Uchi Uke, Uraken",
       "categoryId": "zenshin-kotai",
       "beltId": "5kyu",
-      "seconds": 2.5
+      "seconds": 2.5,
+      "buildsOn": "2177f65b-b607-440c-b332-bf1c5ad0b214"
     },
     {
       "id": "f2a2ec95-b1c2-4a36-bd69-5e965cb93e0e",
       "name": "Shuto Uke, Neko Ashi Dachi",
       "categoryId": "zenshin-kotai",
       "beltId": "5kyu",
-      "seconds": 2.5
+      "seconds": 2.5,
+      "buildsOn": "12569d21-8c14-49d9-8cdc-b9ebe2ee5f07"
     },
     {
       "id": "58d975d9-b407-40e0-bfaa-ec5b82ae6167",
@@ -694,7 +702,8 @@
       "categoryId": "zenshin-kotai",
       "beltId": "5kyu",
       "seconds": 3,
-      "direction": "mawate"
+      "direction": "mawate",
+      "buildsOn": "0f5a7033-0e57-481b-8ba5-52dde426dc00"
     },
     {
       "id": "60a36274-907f-443f-b740-784784b75977",
@@ -1185,6 +1194,14 @@
       "beltId": "4kyu",
       "seconds": 30,
       "spoken": "じゆうくみて"
+    },
+    {
+      "id": "aca27a9d-ca6f-48fa-9dc3-67450908ecbf",
+      "name": "Yoko Geri, Kekomi",
+      "categoryId": "kihon",
+      "beltId": "7kyu",
+      "seconds": 3,
+      "direction": "twoSided"
     }
   ]
 }
