@@ -19,7 +19,7 @@ Instead of one category, a training can go through all of them ("Prüfungsprogra
 
 ### Category types
 
-- **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai.
+- **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai. The number of repetitions is fixed, or it follows from a target time per technique, so that short and long exercises take about equally long at the exam speed.
 - **Festgelegte Partnerübung**: both partners attack with both sides. Each session draws one of three orders of attack, announces it at the start and keeps it. The technique management sets how likely each order is.
 - **Freie Partnerübung**: one round for the duration of the technique, without counting or changes. The training speed does not apply.
 - **Kata**: "Ki o tsuke", "Rei", "Kamae" and "Hajime" come before each Kata.

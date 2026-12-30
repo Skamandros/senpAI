@@ -1,5 +1,5 @@
 import { japaneseNumber, romajiToKana } from './japanese'
-import { countOf, directionOf, hasPartner, pickOrder, type Category, type PartnerOrder, type Technique } from './model'
+import { countOf, directionOf, hasPartner, LEAD_IN, pickOrder, type Category, type PartnerOrder, type Technique } from './model'
 
 export type Phrase = { lang: 'de'; text: string } | { lang: 'ja'; text: string; fallback: string; fast?: boolean }
 
@@ -158,8 +158,6 @@ const PARTNER_OPENING = KATA_OPENING.map((step) =>
 const PARTNER_CLOSING = PARTNER_OPENING.slice(0, 2)
 
 const TURN_MS = 1500
-/** Extra time after the first counts, to get into the technique. */
-const LEAD_IN = [1.5, 1.25]
 /** Between "Yame" and "Yoi" for the next technique. */
 const REST_MS = 4000
 /** Between two commands. */
@@ -221,6 +219,11 @@ export class TrainingSession {
   /** How many techniques a program has. */
   get techniqueCount(): number | undefined {
     return 'program' in this.options ? this.options.program.reduce((sum, b) => sum + b.techniques.length, 0) : undefined
+  }
+
+  /** How far one count of this technique goes. */
+  repetitions(technique: Technique): number {
+    return countOf(this.category, technique, this.order)
   }
 
   /** Training time so far, without pauses. */
@@ -478,7 +481,7 @@ export class TrainingSession {
 
   /** Counts one turn. With `alternating`, the attack changes its side each time, starting with the given one. */
   private async count(technique: Technique, alternating?: Attack): Promise<void> {
-    const repetitions = countOf(this.category, this.order)
+    const repetitions = this.repetitions(technique)
     // The duration of a free exercise is the length of the round, so the speed does not apply.
     const seconds = technique.seconds * (this.category.type === 'free' ? 1 : (this.options.pace ?? 1))
     const interval = seconds * 1000

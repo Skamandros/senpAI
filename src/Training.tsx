@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { beltBackground, countOf, directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog } from './model'
+import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog } from './model'
 import { buildProgram, drawProgram, type Program } from './program'
 import {
   MIN_AFTER_BREAK_MS,
@@ -427,7 +427,7 @@ function Running({ session, state }: { session: TrainingSession; state: SessionS
   else if (phase === 'rei') big = 'Rei'
   else if (phase === 'otagainirei') big = 'Otagai ni rei'
   else if (phase === 'kamae') big = 'Kamae'
-  else if (phase === 'work') big = countOf(category, session.order) > 1 ? String(count) : 'Hajime'
+  else if (phase === 'work') big = technique && session.repetitions(technique) > 1 ? String(count) : 'Hajime'
 
   let title = technique?.name
   if (phase === 'start') title = 'Das Training beginnt'
