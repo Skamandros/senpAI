@@ -12,6 +12,7 @@ import {
   KOTAI,
   MAWATE,
   ORDER_ANNOUNCEMENTS,
+  OTAGAI_NI_REI,
   PARTNER_CHANGE,
   REI,
   techniquePhrase,
@@ -30,7 +31,7 @@ function numbers(catalog: Catalog): string[] {
 export function japanesePhrases(catalog: Catalog): string[] {
   return [
     ...new Set([
-      ...[YOI, HAJIME, HANTAI, YAME, AGAIN, BREATHE, MAWATE, KOTAI, KI_O_TSUKE, REI, KAMAE, VOICE_TEST].map((p) => p.text),
+      ...[YOI, HAJIME, HANTAI, YAME, AGAIN, BREATHE, MAWATE, KOTAI, KI_O_TSUKE, REI, OTAGAI_NI_REI, KAMAE, VOICE_TEST].map((p) => p.text),
       ...numbers(catalog),
       ...catalog.techniques.map((t) => techniquePhrase(t).text),
     ]),

@@ -304,12 +304,13 @@ function Running({ session, state, category }: { session: TrainingSession; state
   else if (phase === 'partner') big = `Partner ${attack?.partner}`
   else if (phase === 'kiotsuke') big = 'Ki o tsuke'
   else if (phase === 'rei') big = 'Rei'
+  else if (phase === 'otagainirei') big = 'Otagai ni rei'
   else if (phase === 'kamae') big = 'Kamae'
   else if (phase === 'work') big = countOf(category, session.order) > 1 ? String(count) : 'Hajime'
 
   let title = technique?.name
   if (phase === 'start') title = 'Das Training beginnt'
-  else if (!technique && (phase === 'kiotsuke' || phase === 'rei' || phase === 'kamae')) title = 'Gruß zum Partner'
+  else if (!technique && (phase === 'kiotsuke' || phase === 'otagainirei' || phase === 'kamae')) title = 'Gruß zum Partner'
   else if (phase === 'yoi') title = 'Nächste Technik'
   else if (phase === 'break') title = 'Shin Kokyū'
 

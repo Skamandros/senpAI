@@ -14,7 +14,7 @@ export interface Clock {
   sleep(ms: number): Promise<void>
 }
 
-export type Phase = 'start' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'kamae' | 'rest' | 'break' | 'done'
+export type Phase = 'start' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'otagainirei' | 'kamae' | 'rest' | 'break' | 'done'
 
 export interface Attack {
   partner: 'A' | 'B'
@@ -71,6 +71,8 @@ export const AGAIN = ja('もういっかい', 'Moo ikkai')
 export const BREATHE = ja('しんこきゅう', 'Schin kokjuu')
 export const KI_O_TSUKE = ja('きをつけ', 'Ki o tske')
 export const REI = ja('れい', 'Reh')
+/** "Bow to each other", for partners. */
+export const OTAGAI_NI_REI = ja('おたがいにれい', 'Otagai ni reh')
 export const KAMAE = ja('かまえ', 'Kamae')
 /** Not called "kōtai", because that sounds like the command for going backwards. */
 export const PARTNER_CHANGE = de('Partnerwechsel.')
@@ -112,14 +114,18 @@ const PARTNER_TURNS: Record<PartnerOrder, { attack: Attack; cues: ('partner' | '
   ],
 }
 
-/** Bow and stance before a Kata and at the start with a partner, with the pause after each command. */
-const OPENING = [
+/** Bow and stance before a Kata, with the pause after each command. */
+const KATA_OPENING = [
   { phase: 'kiotsuke', phrase: KI_O_TSUKE, pauseMs: 2000 },
   { phase: 'rei', phrase: REI, pauseMs: 3000 },
   { phase: 'kamae', phrase: KAMAE, pauseMs: 3000 },
 ] as const
-/** The bow at the end with a partner. */
-const CLOSING = OPENING.slice(0, 2)
+/** The same between partners, at the start of the session. */
+const PARTNER_OPENING = KATA_OPENING.map((step) =>
+  step.phase === 'rei' ? { ...step, phase: 'otagainirei' as const, phrase: OTAGAI_NI_REI } : step,
+)
+/** The bow between partners at the end. */
+const PARTNER_CLOSING = PARTNER_OPENING.slice(0, 2)
 
 const TURN_MS = 1500
 /** Extra time after the first counts, to get into the technique. */
@@ -235,7 +241,7 @@ export class TrainingSession {
       await this.say(ORDER_ANNOUNCEMENTS[this.order])
       await this.wait(SHORT_MS)
     }
-    if (hasPartner(this.options.category)) await this.ceremony(OPENING)
+    if (hasPartner(this.options.category)) await this.ceremony(PARTNER_OPENING)
   }
 
   private async finish(): Promise<void> {
@@ -246,12 +252,12 @@ export class TrainingSession {
       }
       this.skipping = false
       this.update({ technique: undefined, attack: undefined })
-      await this.ceremony(CLOSING)
+      await this.ceremony(PARTNER_CLOSING)
     }
     await this.say(END)
   }
 
-  private async ceremony(steps: readonly (typeof OPENING)[number][]): Promise<void> {
+  private async ceremony(steps: readonly { phase: Phase; phrase: Phrase; pauseMs: number }[]): Promise<void> {
     for (const { phase, phrase, pauseMs } of steps) {
       this.update({ phase })
       await this.say(phrase)
@@ -338,7 +344,7 @@ export class TrainingSession {
   private async performSet(technique: Technique): Promise<void> {
     if (this.order) await this.performWithPartner(technique, this.order)
     else if (this.options.category.type === 'kata') {
-      await this.ceremony(OPENING)
+      await this.ceremony(KATA_OPENING)
       await this.count(technique)
     } else await this.performAlone(technique)
     await this.say(YAME)
