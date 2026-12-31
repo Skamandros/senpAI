@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { catalogProblems, type Catalog, type Category, type Technique } from '../src/model'
-import { examRequirements } from '../src/requirements'
+import { examRequirements } from '../src/examRequirements'
 
 const category = (id: string): Category => ({ id, name: id, repetitions: 2, repeatProbability: 0.5, pauseSeconds: 1 })
 const technique = (id: string, categoryId: string, beltId: string, buildsOn?: string): Technique => ({ id, name: id, categoryId, beltId, seconds: 1, buildsOn })

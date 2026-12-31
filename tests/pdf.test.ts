@@ -25,7 +25,7 @@ test('about 120 techniques fit on one page', () => {
 })
 
 test('long requirements continue on more pages', () => {
-  expect(pages(catalog(10, 10), false, 'Theorie: Kihon und Kumite\n'.repeat(90))).toBe(2)
+  expect(pages(catalog(10, 10), false, 'Theorie: Kihon und Kumite\n'.repeat(180))).toBe(2)
 })
 
 test('file names have no special characters', () => {

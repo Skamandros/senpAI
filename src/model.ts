@@ -5,7 +5,7 @@ export interface Belt {
   color: string
   /** Second colour of a two-coloured belt. */
   color2?: string
-  /** What an exam asks for besides the techniques, as free text with line breaks. */
+  /** What an exam asks for besides the techniques, as text with the simple structure from structuredText.ts. */
   requirements?: string
   /** For entries that only group techniques. The exam requirements leave them out. */
   noExam?: boolean

@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import type { Belt, Catalog } from './model'
-import { examRequirements } from './requirements'
+import { examRequirements } from './examRequirements'
+import { parseRequirements } from './structuredText'
 
 /** TrueType files as base64. The fonts built into PDF have no letters like "ū". */
 export interface PdfFonts {
@@ -24,6 +25,8 @@ const FONT = 'DejaVu'
 interface Item {
   height: number
   isHeading?: boolean
+  /** Of the additional requirements. */
+  isSubheading?: boolean
   /** `y` is the baseline of the first line. */
   draw: (x: number, y: number) => void
 }
@@ -41,8 +44,9 @@ function arrange(items: Item[], top: number, bottom: number): Place[] {
   let y = top
   return items.map((item, i) => {
     if (item.isHeading && y > start) y += 2.5
+    if (item.isSubheading && !items[i - 1].isHeading && y > start) y += 1
     // A heading never stands alone at the end of a column.
-    const needed = item.height + (item.isHeading ? items[i + 1].height : 0)
+    const needed = item.height + (item.isHeading || item.isSubheading ? (items[i + 1]?.height ?? 0) : 0)
     if (y + needed - LINE > bottom && y > start) {
       column += 1
       if (column === COLUMNS) start = MARGIN + 4
@@ -87,6 +91,13 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
   doc.text(onlyNew ? 'Nur neue Techniken für diesen Gürtel' : 'Neu für diesen Gürtel. Bei den anderen steht, seit wann sie dazugehören.', MARGIN + 3.5, y - 0.5)
   y += 6
 
+  /** White on black, ending at `right`. */
+  const newLabel = (right: number, y: number) => {
+    box(right - 9, y - 3, 9, 3.7)
+    setFont('bold', 7)
+    doc.setTextColor(255).text('NEU', right - 4.5, y - 0.3, { align: 'center' }).setTextColor(0)
+  }
+
   const heading = (text: string, width: number, isNew = false): Item => {
     setFont('bold', 10)
     const lines = wrap(text, width - (isNew ? 11 : 0))
@@ -97,34 +108,33 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
         setFont('bold', 10)
         lines.forEach((line, i) => doc.text(line, x, y + i * LINE))
         const last = y + (lines.length - 1) * LINE
-        if (isNew) {
-          box(x + width - 9, last - 3.2, 9, 4)
-          setFont('bold', 7)
-          doc.setTextColor(255).text('NEU', x + width - 4.5, last - 0.3, { align: 'center' }).setTextColor(0)
-        }
+        if (isNew) newLabel(x + width, last)
         doc.line(x, last + 1.3, x + width, last + 1.3)
       },
     }
   }
 
-  const extra = belt.requirements?.trim()
-  if (extra) {
-    const title = heading('Weitere Anforderungen', fullWidth)
-    title.draw(MARGIN, y)
-    y += title.height
-    setFont('normal')
-    for (const line of wrap(extra, fullWidth)) {
-      if (y > bottom) {
-        doc.addPage()
-        y = MARGIN + 4
-      }
-      doc.text(line, MARGIN, y)
-      y += LINE
-    }
-    y += 3
-  }
-
   const items: Item[] = []
+  const extra = parseRequirements(belt.requirements)
+  if (extra.length > 0) items.push(heading('Weitere Anforderungen', columnWidth))
+  for (const { kind, text, isNew } of extra) {
+    const style = kind === 'heading' || isNew ? 'bold' : 'normal'
+    const indent = kind === 'item' ? 3.5 : 0
+    setFont(style)
+    const lines = wrap(text, columnWidth - indent - (kind === 'heading' && isNew ? 11 : 0))
+    items.push({
+      // An empty line only separates.
+      height: text ? lines.length * LINE : LINE / 2,
+      isSubheading: kind === 'heading',
+      draw: (x, y) => {
+        if (isNew && kind === 'item') square(x, y)
+        else if (isNew) newLabel(x + columnWidth, y)
+        setFont(style)
+        if (kind === 'item' && !isNew) doc.text('•', x + 0.4, y)
+        lines.forEach((line, i) => doc.text(line, x + indent, y + i * LINE))
+      },
+    })
+  }
   for (const { category, isNew, fresh, earlier } of examRequirements(catalog, belt.id)) {
     const rows = [
       ...fresh.map((technique) => ({ technique, since: '' })),
