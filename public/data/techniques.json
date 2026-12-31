@@ -5,12 +5,14 @@
       "id": "9kyu",
       "name": "9. Kyu (Weiß-Gelb)",
       "color": "#ffffff",
-      "color2": "#f5cf2e"
+      "color2": "#f5cf2e",
+      "requirements": "Theorie (mündlich): Vokabeln der Techniken"
     },
     {
       "id": "8kyu",
       "name": "8. Kyu (Gelb)",
-      "color": "#f5cf2e"
+      "color": "#f5cf2e",
+      "requirements": "Theorie (mündlich):\n- Vokabeln der Techniken\n- Begrüßung"
     },
     {
       "id": "7kyu",
@@ -55,12 +57,14 @@
     {
       "id": "867c6c26-45da-4f2f-8429-31f961f1da01",
       "name": "höhere Dan-Grade (Schwarz)",
-      "color": "#000000"
+      "color": "#000000",
+      "noExam": true
     },
     {
       "id": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
       "name": "Techniken außerhalb der Prüfungsordnung",
-      "color": "#ffffff"
+      "color": "#ffffff",
+      "noExam": true
     }
   ],
   "categories": [
