@@ -1,0 +1,192 @@
+import { jsPDF } from 'jspdf'
+import type { Belt, Catalog } from './model'
+import { examRequirements } from './requirements'
+
+/** TrueType files as base64. The fonts built into PDF have no letters like "ū". */
+export interface PdfFonts {
+  regular: string
+  bold: string
+}
+
+export interface PdfOptions {
+  onlyNew: boolean
+  date: Date
+}
+
+// All lengths are in millimetres, on A4.
+const MARGIN = 12
+const GAP = 7
+const COLUMNS = 2
+const LINE = 3.7
+const SIZE = 9
+const FONT = 'DejaVu'
+
+interface Item {
+  height: number
+  isHeading?: boolean
+  /** `y` is the baseline of the first line. */
+  draw: (x: number, y: number) => void
+}
+
+interface Place {
+  /** Counts on over all pages. */
+  column: number
+  y: number
+}
+
+/** Fills one column after the other. The first page starts at `top`, below its title. */
+function arrange(items: Item[], top: number, bottom: number): Place[] {
+  let column = 0
+  let start = top
+  let y = top
+  return items.map((item, i) => {
+    if (item.isHeading && y > start) y += 2.5
+    // A heading never stands alone at the end of a column.
+    const needed = item.height + (item.isHeading ? items[i + 1].height : 0)
+    if (y + needed - LINE > bottom && y > start) {
+      column += 1
+      if (column === COLUMNS) start = MARGIN + 4
+      y = start
+    }
+    const place = { column, y }
+    y += item.height
+    return place
+  })
+}
+
+/** The exam requirements of one belt for printing: black on white, in two columns. */
+export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, { onlyNew, date }: PdfOptions): jsPDF {
+  const doc = new jsPDF({ format: 'a4', compress: true })
+  doc.addFileToVFS('regular.ttf', fonts.regular)
+  doc.addFont('regular.ttf', FONT, 'normal')
+  doc.addFileToVFS('bold.ttf', fonts.bold)
+  doc.addFont('bold.ttf', FONT, 'bold')
+  doc.setProperties({ title: `Prüfungsanforderungen ${belt.name}` })
+  doc.setLineWidth(0.2)
+
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const bottom = doc.internal.pageSize.getHeight() - MARGIN - LINE
+  const fullWidth = pageWidth - 2 * MARGIN
+  const columnWidth = (fullWidth - GAP * (COLUMNS - 1)) / COLUMNS
+  const setFont = (style: 'normal' | 'bold', size = SIZE) => doc.setFont(FONT, style).setFontSize(size)
+  const wrap = (text: string, width: number): string[] => doc.splitTextToSize(text.normalize('NFC'), width)
+
+  /** Text colours are fill colours in PDF, so every shape sets its own again. */
+  const box = (x: number, y: number, width: number, height: number) => doc.setFillColor('#000000').rect(x, y, width, height, 'F')
+  const square = (x: number, y: number) => box(x, y - 2.4, 2, 2)
+
+  let y = MARGIN + 4
+  setFont('bold', 14)
+  for (const line of wrap(`Prüfungsanforderungen ${belt.name}`, fullWidth - 32)) {
+    doc.text(line, MARGIN, y)
+    y += 6
+  }
+  setFont('normal', 8)
+  doc.text(`Stand: ${date.toLocaleDateString('de-DE')}`, pageWidth - MARGIN, MARGIN + 4, { align: 'right' })
+  square(MARGIN, y - 0.5)
+  doc.text(onlyNew ? 'Nur neue Techniken für diesen Gürtel' : 'Neu für diesen Gürtel. Bei den anderen steht, seit wann sie dazugehören.', MARGIN + 3.5, y - 0.5)
+  y += 6
+
+  const heading = (text: string, width: number, isNew = false): Item => {
+    setFont('bold', 10)
+    const lines = wrap(text, width - (isNew ? 11 : 0))
+    return {
+      height: lines.length * LINE + 1.6,
+      isHeading: true,
+      draw: (x, y) => {
+        setFont('bold', 10)
+        lines.forEach((line, i) => doc.text(line, x, y + i * LINE))
+        const last = y + (lines.length - 1) * LINE
+        if (isNew) {
+          box(x + width - 9, last - 3.2, 9, 4)
+          setFont('bold', 7)
+          doc.setTextColor(255).text('NEU', x + width - 4.5, last - 0.3, { align: 'center' }).setTextColor(0)
+        }
+        doc.line(x, last + 1.3, x + width, last + 1.3)
+      },
+    }
+  }
+
+  const extra = belt.requirements?.trim()
+  if (extra) {
+    const title = heading('Weitere Anforderungen', fullWidth)
+    title.draw(MARGIN, y)
+    y += title.height
+    setFont('normal')
+    for (const line of wrap(extra, fullWidth)) {
+      if (y > bottom) {
+        doc.addPage()
+        y = MARGIN + 4
+      }
+      doc.text(line, MARGIN, y)
+      y += LINE
+    }
+    y += 3
+  }
+
+  const items: Item[] = []
+  for (const { category, isNew, fresh, earlier } of examRequirements(catalog, belt.id)) {
+    const rows = [
+      ...fresh.map((technique) => ({ technique, since: '' })),
+      ...(onlyNew ? [] : earlier).map((technique) => ({
+        technique,
+        // The colour in brackets would take too much space.
+        since: (catalog.belts.find((b) => b.id === technique.beltId)?.name ?? '').replace(/\s*\(.*\)$/, ''),
+      })),
+    ]
+    if (rows.length === 0) continue
+    items.push(heading(category.name, columnWidth, isNew))
+    for (const { technique, since } of rows) {
+      setFont('normal', 7)
+      const sinceWidth = since ? doc.getTextWidth(since) + 2 : 0
+      setFont(since ? 'normal' : 'bold')
+      const lines = wrap(technique.name.trim(), columnWidth - 3.5 - sinceWidth)
+      items.push({
+        height: lines.length * LINE,
+        draw: (x, y) => {
+          if (!since) square(x, y)
+          setFont(since ? 'normal' : 'bold')
+          lines.forEach((line, i) => doc.text(line, x + 3.5, y + i * LINE))
+          if (!since) return
+          setFont('normal', 7)
+          doc.text(since, x + columnWidth, y, { align: 'right' })
+        },
+      })
+    }
+  }
+
+  let places = arrange(items, y, bottom)
+  const isOnePage = (list: Place[]) => list.every((p) => p.column < COLUMNS)
+  if (isOnePage(places)) {
+    // Shorter columns, as long as everything still fits next to each other, so that they end at about the same height.
+    for (let limit = bottom - LINE; limit > y + 4 * LINE; limit -= LINE) {
+      const shorter = arrange(items, y, limit)
+      if (!isOnePage(shorter)) break
+      places = shorter
+    }
+  }
+  const firstPage = doc.getNumberOfPages()
+  places.forEach(({ column, y }, i) => {
+    const page = firstPage + Math.floor(column / COLUMNS)
+    while (doc.getNumberOfPages() < page) doc.addPage()
+    doc.setPage(page)
+    items[i].draw(MARGIN + (column % COLUMNS) * (columnWidth + GAP), y)
+  })
+
+  const pages = doc.getNumberOfPages()
+  setFont('normal', 7)
+  for (let page = 1; pages > 1 && page <= pages; page++) {
+    doc.setPage(page).text(`${belt.name} · Seite ${page} von ${pages}`, pageWidth / 2, bottom + LINE + 4, { align: 'center' })
+  }
+  return doc
+}
+
+/** For example "Pruefungsanforderungen-7-Kyu-Orange.pdf". */
+export function pdfFileName(belt: Belt): string {
+  const ascii: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' }
+  const name = belt.name
+    .replace(/[äöüÄÖÜß]/g, (c) => ascii[c])
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-|-$/g, '')
+  return `Pruefungsanforderungen${name && `-${name}`}.pdf`
+}
