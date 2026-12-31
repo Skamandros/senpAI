@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
 import {
   beltBackground,
@@ -12,6 +13,7 @@ import {
   hasTargetTime,
   MAX_COUNT,
   MAX_REPEAT,
+  moveTechnique,
   orderChances,
   PARTNER_ORDERS,
   possibleBases,
@@ -27,6 +29,7 @@ import {
   type PartnerOrder,
   type Technique,
 } from './model'
+import { useReorder } from './reorder'
 import { namePhrase } from './session'
 import { appSpeaker as speaker } from './speech'
 import { load, store } from './storage'
@@ -243,6 +246,7 @@ function formatSeconds(s: number): string {
 function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Technique[]) => void }) {
   const [categoryId, setCategoryId] = useState(catalog.categories[0]?.id ?? '')
   const [openId, setOpenId] = useState<string>()
+  const reorder = useReorder((id, to) => onChange(moveTechnique(catalog.techniques, id, to)))
   if (catalog.categories.length === 0 || catalog.belts.length === 0) {
     return <p>Lege zuerst eine Kategorie und einen Gürtel an.</p>
   }
@@ -264,6 +268,17 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
     setOpenId(technique.id)
   }
 
+  const moveByKey = (e: KeyboardEvent<HTMLElement>, id: string, index: number, count: number) => {
+    const to = index + ({ ArrowUp: -1, ArrowDown: 1 }[e.key] ?? 0)
+    if (to === index) return
+    e.preventDefault()
+    if (to < 0 || to >= count) return
+    const handle = e.currentTarget
+    // The browser takes the focus away from an element that changes its place in the page.
+    flushSync(() => onChange(moveTechnique(catalog.techniques, id, to)))
+    handle.focus()
+  }
+
   return (
     <>
       <div className="toolbar">
@@ -280,23 +295,42 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
         <button onClick={add}>Technik hinzufügen</button>
       </div>
       {shown.length === 0 && <p>In dieser Kategorie gibt es noch keine Technik.</p>}
+      {shown.some((t, i) => t.beltId === shown[i + 1]?.beltId) && (
+        <p className="hint">Am Griff rechts kannst du Techniken innerhalb ihres Gürtels verschieben.</p>
+      )}
       <ul className="items">
         {shown.map((t) => {
           const belt = catalog.belts.find((b) => b.id === t.beltId)
           const open = t.id === openId
           const base = catalog.techniques.find((x) => x.id === t.buildsOn)
           const direction = directionOf(t, catalog.categories.find((c) => c.id === t.categoryId))
+          const group = shown.filter((x) => x.beltId === t.beltId).map((x) => x.id)
           return (
-            <li key={t.id}>
-              <button className="row" aria-expanded={open} onClick={() => setOpenId(open ? undefined : t.id)}>
-                <span className="swatch" style={{ background: belt && beltBackground(belt) }} />
-                <strong>{t.name || 'Ohne Namen'}</strong>
-                <span className="meta">
-                  {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction], base && `baut auf ${base.name || 'Ohne Namen'} auf`]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </button>
+            <li key={t.id} data-id={t.id} {...reorder.look(t.id)}>
+              <div className="techniquerow">
+                <button className="row" aria-expanded={open} onClick={() => setOpenId(open ? undefined : t.id)}>
+                  <span className="swatch" style={{ background: belt && beltBackground(belt) }} />
+                  <strong>{t.name || 'Ohne Namen'}</strong>
+                  <span className="meta">
+                    {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction], base && `baut auf ${base.name || 'Ohne Namen'} auf`]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </button>
+                {group.length > 1 && (
+                  <button
+                    className="handle"
+                    aria-label={`${t.name || 'Ohne Namen'} verschieben`}
+                    title="Ziehen oder Pfeiltasten benutzen"
+                    onPointerDown={(e) => reorder.start(e, t.id, group)}
+                    onKeyDown={(e) => moveByKey(e, t.id, group.indexOf(t.id), group.length)}
+                  >
+                    <svg viewBox="0 0 20 14" aria-hidden="true">
+                      <path d="M1 2h18M1 7h18M1 12h18" />
+                    </svg>
+                  </button>
+                )}
+              </div>
               {open && (
                 <TechniqueForm
                   technique={t}

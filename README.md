@@ -21,6 +21,10 @@ Instead of one category, a training can go through all of them ("Prüfungsprogra
 
 A technique can build on an easier one of the same category and a lower belt, for example the same punch in a more difficult stance. If the chosen belt includes both, only the harder one is practised, in every kind of training. Chains are possible.
 
+### Order of techniques
+
+Within a category, techniques are sorted by belt. Those of the same belt can be dragged into any order in the technique management. The exam program follows this order, while training a single category draws techniques at random.
+
 ### Category types
 
 - **Einzelübung**: everyone practises alone. Techniques can have two sides, a Mawate or a Zenshin-Kotai. The number of repetitions is fixed, or it follows from a target time per technique, so that short and long exercises take about equally long at any speed.
