@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { beltBackground, directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog } from './model'
+import { BeltPicker } from './BeltPicker'
+import { directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catalog } from './model'
 import { buildProgram, drawProgram, type Program } from './program'
 import {
   MIN_AFTER_BREAK_MS,
@@ -232,14 +233,7 @@ export function Training({ catalog }: { catalog: Catalog }) {
 
       <fieldset>
         <legend>Gürtel</legend>
-        <div className="belts">
-          {catalog.belts.map((b) => (
-            <label key={b.id} className="belt" title={b.name}>
-              <input type="radio" name="belt" aria-label={b.name} checked={b.id === setup.beltId} onChange={() => change({ beltId: b.id })} />
-              <span style={{ background: beltBackground(b) }} />
-            </label>
-          ))}
-        </div>
+        <BeltPicker belts={catalog.belts} value={setup.beltId} onChange={(beltId) => change({ beltId })} />
         {!isProgram && (
           <p className="hint">
             Bis {catalog.belts.find((b) => b.id === setup.beltId)?.name}:{' '}
@@ -247,6 +241,9 @@ export function Training({ catalog }: { catalog: Catalog }) {
           </p>
         )}
         {isProgram && <p className="hint">{catalog.belts.find((b) => b.id === beltId)?.name}</p>}
+        <a className="textlink" href="#pruefungsanforderungen">
+          Prüfungsanforderungen ansehen
+        </a>
       </fieldset>
 
       {!isProgram && (
