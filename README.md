@@ -22,6 +22,8 @@ Instead of one category, a training can go through all of them ("Prüfungsprogra
 
 For each belt, the page lists all techniques up to that belt by category and highlights techniques and categories that are new. Requirements besides the techniques, such as theory or fitness, are free text per belt, entered in the technique management. They apply to that belt only. An entry that only groups techniques can be left out of the page.
 
+The page also creates a compact black-and-white PDF for printing (`src/pdf.ts`, with [jsPDF](https://github.com/parallax/jsPDF)). It has its own font, a subset of DejaVu Sans Condensed for European languages, because the fonts built into PDF lack letters like "ū". Japanese script does not appear in it.
+
 ### Techniques that build on each other
 
 A technique can build on an easier one of the same category and a lower belt, for example the same punch in a more difficult stance. If the chosen belt includes both, only the harder one is practised, in every kind of training. The exam requirements list only that one, too. Chains are possible.

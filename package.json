@@ -11,6 +11,7 @@
     "voice": "node voice/phrases.mjs | python3 voice/generate.py"
   },
   "dependencies": {
+    "jspdf": "^4.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "wanakana": "^5.3.1"

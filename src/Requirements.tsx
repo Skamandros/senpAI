@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BeltPicker } from './BeltPicker'
-import { beltBackground, type Catalog, type Technique } from './model'
+import { exportRequirements, preparePdf } from './exportPdf'
+import { beltBackground, type Belt, type Catalog, type Technique } from './model'
 import { examRequirements } from './requirements'
 import { load } from './storage'
 
@@ -38,6 +39,8 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
               </span>
             </p>
           </fieldset>
+
+          <PdfButton catalog={catalog} belt={belt} onlyNew={onlyNew && earlierCount > 0} />
 
           {belt.requirements?.trim() && (
             <section>
@@ -77,6 +80,28 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
         </>
       )}
     </main>
+  )
+}
+
+function PdfButton({ catalog, belt, onlyNew }: { catalog: Catalog; belt: Belt; onlyNew: boolean }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+  useEffect(() => {
+    preparePdf().catch(() => {}) // The button tries again.
+  }, [])
+  const create = () => {
+    setState('busy')
+    exportRequirements(catalog, belt, onlyNew).then(
+      () => setState('idle'),
+      () => setState('failed'),
+    )
+  }
+  return (
+    <div className="voice">
+      <button disabled={state === 'busy'} onClick={create}>
+        {onlyNew ? 'PDF zum Drucken (nur neue)' : 'PDF zum Drucken'}
+      </button>
+      {state === 'failed' && <p role="alert">Das PDF konnte nicht erstellt werden. Prüfe deine Internetverbindung.</p>}
+    </div>
   )
 }
 
