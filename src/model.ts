@@ -204,6 +204,20 @@ export function possibleBases({ belts, techniques }: Catalog, technique: Techniq
     .sort((a, b) => rankOf(a) - rankOf(b))
 }
 
+/**
+ * Moves a technique to another place among those of the same category and belt. They only swap the places they
+ * already have in the list, so nothing else changes its order.
+ */
+export function moveTechnique(techniques: Technique[], id: string, to: number): Technique[] {
+  const moved = techniques.find((t) => t.id === id)
+  if (!moved) return techniques
+  const inGroup = (t: Technique) => t.categoryId === moved.categoryId && t.beltId === moved.beltId
+  const group = techniques.filter((t) => inGroup(t) && t !== moved)
+  group.splice(to, 0, moved)
+  let next = 0
+  return techniques.map((t) => (inGroup(t) ? group[next++] : t))
+}
+
 /** Takes a technique out of its chain, for example before deleting it. Harder ones then build on the next easier one. */
 export function unlinkTechnique(techniques: Technique[], id: string): Technique[] {
   const base = techniques.find((t) => t.id === id)?.buildsOn

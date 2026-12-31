@@ -3,7 +3,8 @@ import data from '../public/data/techniques.json'
 import { decodeBase64, encodeBase64 } from '../src/github'
 import { japanesePhrases } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
-import { beltBackground, catalogProblems, eligibleTechniques, pickOrder, possibleBases, unlinkTechnique, upgradeCatalog, type Catalog, type Technique } from '../src/model'
+import { dragTarget } from '../src/reorder'
+import { beltBackground, catalogProblems, eligibleTechniques, moveTechnique, pickOrder, possibleBases, unlinkTechnique, upgradeCatalog, type Catalog, type Technique } from '../src/model'
 
 const catalog: Catalog = data as Catalog
 
@@ -122,4 +123,21 @@ test('a technique can only build on one of the same category with a lower belt',
 test('a chain closes when a technique leaves it', () => {
   expect(unlinkTechnique(chain, 'b').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'a', 'a', undefined])
   expect(unlinkTechnique(chain, 'a').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'b', undefined, undefined])
+})
+
+test('a technique moves only among those of the same category and belt', () => {
+  const list = [variant('a', '9kyu'), variant('x', '8kyu'), variant('b', '9kyu'), variant('y', '9kyu', undefined, 'kata'), variant('c', '9kyu')]
+  expect(ids(moveTechnique(list, 'a', 2))).toEqual(['b', 'x', 'c', 'y', 'a'])
+  expect(ids(moveTechnique(list, 'c', 0))).toEqual(['c', 'x', 'a', 'y', 'b'])
+  expect(ids(moveTechnique(list, 'x', 0))).toEqual(ids(list))
+})
+
+test('a dragged row lands where it passes the middle of its neighbours, and stays among them', () => {
+  // The second row is tall, because its form is open.
+  const rows = [{ id: 'a', top: 100, height: 60 }, { id: 'b', top: 160, height: 400 }, { id: 'c', top: 560, height: 60 }]
+  expect(dragTarget(rows, 0, 190)).toEqual({ offset: 190, to: 0 })
+  expect(dragTarget(rows, 0, 210)).toEqual({ offset: 210, to: 1 })
+  expect(dragTarget(rows, 0, 9999)).toEqual({ offset: 460, to: 2 })
+  expect(dragTarget(rows, 2, -9999)).toEqual({ offset: -460, to: 0 })
+  expect(dragTarget(rows, 1, -40)).toEqual({ offset: -40, to: 0 })
 })
