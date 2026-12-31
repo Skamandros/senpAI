@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
 import {
@@ -30,6 +30,8 @@ import {
   type Technique,
 } from './model'
 import { useReorder } from './reorder'
+import { RequirementsText } from './RequirementsText'
+import { toggleLines } from './structuredText'
 import { namePhrase } from './session'
 import { appSpeaker as speaker } from './speech'
 import { load, store } from './storage'
@@ -730,6 +732,54 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
   )
 }
 
+const LINE_BUTTONS = { heading: 'Überschrift', item: 'Listenpunkt', new: 'Neu' }
+
+function RequirementsField({ beltId, value, onChange }: { beltId: string; value: string; onChange: (value: string) => void }) {
+  const area = useRef<HTMLTextAreaElement>(null)
+  const id = `requirements-${beltId}`
+  const toggle = (change: keyof typeof LINE_BUTTONS) => {
+    const { selectionStart, selectionEnd } = area.current!
+    const result = toggleLines(value, selectionStart, selectionEnd, change)
+    // The selection can only be set once the new text is in the field.
+    flushSync(() => onChange(result.text))
+    area.current!.focus()
+    area.current!.setSelectionRange(selectionStart === selectionEnd ? result.to : result.from, result.to)
+  }
+  return (
+    <div className="field full">
+      <label htmlFor={id}>Weitere Anforderungen (optional)</label>
+      <div className="linebuttons">
+        {(Object.entries(LINE_BUTTONS) as [keyof typeof LINE_BUTTONS, string][]).map(([change, name]) => (
+          // Without preventDefault, the phone's keyboard would close and open again.
+          <button key={change} onPointerDown={(e) => e.preventDefault()} onClick={() => toggle(change)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <textarea
+        ref={area}
+        id={id}
+        rows={8}
+        value={value}
+        placeholder={'# Theorie\n- Begrüßung\n- Vokabeln (neu)'}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <small className="hint">
+        Die Knöpfe ändern die Zeile mit dem Cursor oder alle markierten Zeilen. Du kannst auch tippen: „# “ für eine Überschrift, „- “ für einen
+        Listenpunkt, „(neu)“ am Ende für neu. Der Text erscheint nur bei diesem Gürtel.
+      </small>
+      {value.trim() && (
+        <>
+          <span>Vorschau</span>
+          <div className="preview">
+            <RequirementsText text={value} />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 /** Tells in the closed row what is set for the exam. */
 function beltSummary(b: Belt, techniqueCount: number): string {
   return [
@@ -792,16 +842,7 @@ function Belts({ catalog, onChange }: { catalog: Catalog; onChange: (b: Belt[]) 
                     </div>
                   </div>
                   {!b.noExam && (
-                    <label className="field full">
-                      <span>Weitere Anforderungen (optional)</span>
-                      <textarea
-                        rows={6}
-                        value={b.requirements ?? ''}
-                        placeholder={'Theorie: …\nFitness: …'}
-                        onChange={(e) => change({ requirements: e.target.value || undefined })}
-                      />
-                      <small className="hint">Freier Text für alles außer Techniken. Er erscheint nur bei diesem Gürtel, mit deinen Zeilenumbrüchen.</small>
-                    </label>
+                    <RequirementsField beltId={b.id} value={b.requirements ?? ''} onChange={(requirements) => change({ requirements: requirements || undefined })} />
                   )}
                   <label className="check full">
                     <input type="checkbox" checked={!b.noExam} onChange={(e) => change({ noExam: e.target.checked ? undefined : true })} />

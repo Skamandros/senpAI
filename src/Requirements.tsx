@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { BeltPicker } from './BeltPicker'
 import { exportRequirements, preparePdf } from './exportPdf'
 import { beltBackground, type Belt, type Catalog, type Technique } from './model'
-import { examRequirements } from './requirements'
+import { examRequirements } from './examRequirements'
+import { RequirementsText } from './RequirementsText'
 import { load } from './storage'
 
 export function Requirements({ catalog }: { catalog: Catalog }) {
@@ -45,7 +46,7 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
           {belt.requirements?.trim() && (
             <section>
               <h2>Weitere Anforderungen</h2>
-              <p className="freetext">{belt.requirements.trim()}</p>
+              <RequirementsText text={belt.requirements} />
             </section>
           )}
 
