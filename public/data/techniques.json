@@ -6,13 +6,13 @@
       "name": "9. Kyu (Weiß-Gelb)",
       "color": "#ffffff",
       "color2": "#f5cf2e",
-      "requirements": "Theorie (mündlich): Vokabeln der Techniken"
+      "requirements": "# Theorie (mündlich) (neu)\n- Vokabeln der Techniken"
     },
     {
       "id": "8kyu",
       "name": "8. Kyu (Gelb)",
       "color": "#f5cf2e",
-      "requirements": "Theorie (mündlich):\n- Vokabeln der Techniken\n- Begrüßung"
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung (neu)"
     },
     {
       "id": "7kyu",
