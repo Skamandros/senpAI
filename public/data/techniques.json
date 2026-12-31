@@ -1213,6 +1213,13 @@
       "beltId": "7kyu",
       "seconds": 3,
       "direction": "twoSided"
+    },
+    {
+      "id": "649ad3b4-aeec-4e7d-8b72-57f6426a2582",
+      "name": "Sukuwatto, Mae Geri",
+      "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
+      "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
+      "seconds": 2
     }
   ]
 }
