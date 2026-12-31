@@ -5,6 +5,10 @@ export interface Belt {
   color: string
   /** Second colour of a two-coloured belt. */
   color2?: string
+  /** What an exam asks for besides the techniques, as free text with line breaks. */
+  requirements?: string
+  /** For entries that only group techniques. The exam requirements leave them out. */
+  noExam?: boolean
 }
 
 /** What follows after the full count. A technique has only one of these. */
@@ -250,6 +254,8 @@ export function catalogProblems(value: unknown): string[] {
   const isColor = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
   for (const x of c.belts) {
     if (!isColor(x.color) || (x.color2 !== undefined && !isColor(x.color2))) problems.push(`${label(x)}: Farbe ist ungültig.`)
+    if (x.requirements !== undefined && typeof x.requirements !== 'string') problems.push(`${label(x)}: Weitere Anforderungen sind ungültig.`)
+    if (x.noExam !== undefined && typeof x.noExam !== 'boolean') problems.push(`${label(x)}: Angabe zur Prüfung ist ungültig.`)
   }
   const isDirection = (v: unknown) => v === undefined || (typeof v === 'string' && Object.hasOwn(DIRECTIONS, v))
   for (const x of c.categories) {

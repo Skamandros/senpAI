@@ -730,53 +730,93 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
   )
 }
 
+/** Tells in the closed row what is set for the exam. */
+function beltSummary(b: Belt, techniqueCount: number): string {
+  return [
+    `${techniqueCount} ${techniqueCount === 1 ? 'Technik' : 'Techniken'}`,
+    b.noExam ? 'keine Prüfung' : b.requirements?.trim() && 'weitere Anforderungen',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 function Belts({ catalog, onChange }: { catalog: Catalog; onChange: (b: Belt[]) => void }) {
+  const [openId, setOpenId] = useState<string>()
   const { belts, techniques } = catalog
+  const add = () => {
+    const belt: Belt = { id: crypto.randomUUID(), name: 'Neuer Gürtel', color: '#ffffff' }
+    onChange([...belts, belt])
+    setOpenId(belt.id)
+  }
   return (
     <>
-      <p>Die Reihenfolge geht vom niedrigsten zum höchsten Rang.</p>
-      <ul className="items">
+      <p>Die Reihenfolge geht vom niedrigsten zum höchsten Rang. Tippe auf einen Gürtel, um ihn zu bearbeiten.</p>
+      <ol className="items">
         {belts.map((b, i) => {
-          const used = techniques.some((t) => t.beltId === b.id)
+          const change = (part: Partial<Belt>) => onChange(replace(belts, b.id, part))
+          const techniqueCount = techniques.filter((t) => t.beltId === b.id).length
+          const used = techniqueCount > 0
+          const open = b.id === openId
+          const name = b.name || 'Ohne Namen'
           return (
-            <li key={b.id} className="beltrow">
-              <input
-                type="color"
-                aria-label={`Farbe von ${b.name}`}
-                value={b.color}
-                onChange={(e) => onChange(replace(belts, b.id, { color: e.target.value }))}
-              />
-              {b.color2 !== undefined && (
-                <input
-                  type="color"
-                  aria-label={`Zweite Farbe von ${b.name}`}
-                  value={b.color2}
-                  onChange={(e) => onChange(replace(belts, b.id, { color2: e.target.value }))}
-                />
+            <li key={b.id}>
+              <div className="categoryrow">
+                <button className="row" aria-expanded={open} onClick={() => setOpenId(open ? undefined : b.id)}>
+                  <span className="swatch" style={{ background: beltBackground(b) }} />
+                  <strong>{name}</strong>
+                  <span className="meta">{beltSummary(b, techniqueCount)}</span>
+                </button>
+                <button aria-label={`${name} nach oben`} disabled={i === 0} onClick={() => onChange(move(belts, i, -1))}>
+                  ↑
+                </button>
+                <button aria-label={`${name} nach unten`} disabled={i === belts.length - 1} onClick={() => onChange(move(belts, i, 1))}>
+                  ↓
+                </button>
+              </div>
+              {open && (
+                <div className="form">
+                  <label className="field">
+                    <span>Name</span>
+                    <input value={b.name} onChange={(e) => change({ name: e.target.value })} />
+                  </label>
+                  <div className="field">
+                    <span>Farbe</span>
+                    <div className="inline">
+                      <input type="color" aria-label={`Farbe von ${name}`} value={b.color} onChange={(e) => change({ color: e.target.value })} />
+                      {b.color2 !== undefined && (
+                        <input type="color" aria-label={`Zweite Farbe von ${name}`} value={b.color2} onChange={(e) => change({ color2: e.target.value })} />
+                      )}
+                      <button onClick={() => change({ color2: b.color2 === undefined ? (b.color === '#ffffff' ? '#f5cf2e' : '#ffffff') : undefined })}>
+                        {b.color2 === undefined ? 'Zweifarbig' : 'Einfarbig'}
+                      </button>
+                    </div>
+                  </div>
+                  {!b.noExam && (
+                    <label className="field full">
+                      <span>Weitere Anforderungen (optional)</span>
+                      <textarea
+                        rows={6}
+                        value={b.requirements ?? ''}
+                        placeholder={'Theorie: …\nFitness: …'}
+                        onChange={(e) => change({ requirements: e.target.value || undefined })}
+                      />
+                      <small className="hint">Freier Text für alles außer Techniken. Er erscheint nur bei diesem Gürtel, mit deinen Zeilenumbrüchen.</small>
+                    </label>
+                  )}
+                  <label className="check full">
+                    <input type="checkbox" checked={!b.noExam} onChange={(e) => change({ noExam: e.target.checked ? undefined : true })} />
+                    <span>In den Prüfungsanforderungen anzeigen</span>
+                  </label>
+                  <button className="danger" disabled={used} onClick={() => onChange(belts.filter((x) => x.id !== b.id))}>
+                    {used ? 'Löschen erst ohne Techniken möglich' : 'Gürtel löschen'}
+                  </button>
+                </div>
               )}
-              <input aria-label="Name" value={b.name} onChange={(e) => onChange(replace(belts, b.id, { name: e.target.value }))} />
-              <button onClick={() => onChange(replace(belts, b.id, { color2: b.color2 === undefined ? (b.color === '#ffffff' ? '#f5cf2e' : '#ffffff') : undefined }))}>
-                {b.color2 === undefined ? 'Zweifarbig' : 'Einfarbig'}
-              </button>
-              <button aria-label={`${b.name} nach oben`} disabled={i === 0} onClick={() => onChange(move(belts, i, -1))}>
-                ↑
-              </button>
-              <button aria-label={`${b.name} nach unten`} disabled={i === belts.length - 1} onClick={() => onChange(move(belts, i, 1))}>
-                ↓
-              </button>
-              <button
-                className="danger"
-                disabled={used}
-                title={used ? 'Diesem Gürtel sind noch Techniken zugeordnet.' : undefined}
-                onClick={() => onChange(belts.filter((x) => x.id !== b.id))}
-              >
-                Löschen
-              </button>
             </li>
           )
         })}
-      </ul>
-      <button onClick={() => onChange([...belts, { id: crypto.randomUUID(), name: 'Neuer Gürtel', color: '#ffffff' }])}>Gürtel hinzufügen</button>
+      </ol>
+      <button onClick={add}>Gürtel hinzufügen</button>
     </>
   )
 }

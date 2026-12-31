@@ -3,6 +3,7 @@
 Helps you with your martial arts practice. Pick a category, a belt and a duration, and SenpAI picks random techniques, announces them and counts the repetitions.
 
 - **Training** (`/`): open to everyone, no login. On a phone, add it to the home screen to use it like an app.
+- **Exam requirements** (`/#pruefungsanforderungen`): what an exam for each belt asks for, open to everyone.
 - **Technique management** (`/#verwalten`): techniques, categories and belts. Publishing needs a GitHub token with write access to this repository.
 
 ## How it works
@@ -17,9 +18,13 @@ Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voi
 
 Instead of one category, a training can go through all of them ("Prüfungsprogramm"). It has every technique that is new for the chosen belt, and a random share of those from earlier belts, each once. With an odd number of people, partner exercises are left out. The app plays the program through on a simulated clock (`planSchedule`) to show how long it takes.
 
+### Exam requirements
+
+For each belt, the page lists all techniques up to that belt by category and highlights techniques and categories that are new. Requirements besides the techniques, such as theory or fitness, are free text per belt, entered in the technique management. They apply to that belt only. An entry that only groups techniques can be left out of the page.
+
 ### Techniques that build on each other
 
-A technique can build on an easier one of the same category and a lower belt, for example the same punch in a more difficult stance. If the chosen belt includes both, only the harder one is practised, in every kind of training. Chains are possible.
+A technique can build on an easier one of the same category and a lower belt, for example the same punch in a more difficult stance. If the chosen belt includes both, only the harder one is practised, in every kind of training. The exam requirements list only that one, too. Chains are possible.
 
 ### Order of techniques
 

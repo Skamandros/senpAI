@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Admin } from './Admin'
 import { catalogProblems, upgradeCatalog, type Catalog } from './model'
+import { Requirements } from './Requirements'
 import { Training } from './Training'
 
 function useHash(): string {
@@ -14,10 +15,11 @@ function useHash(): string {
 }
 
 export function App() {
-  return useHash() === '#verwalten' ? <Admin /> : <TrainingPage />
+  const hash = useHash()
+  return hash === '#verwalten' ? <Admin /> : <PublicPages showRequirements={hash === '#pruefungsanforderungen'} />
 }
 
-function TrainingPage() {
+function PublicPages({ showRequirements }: { showRequirements: boolean }) {
   const [catalog, setCatalog] = useState<Catalog>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -38,7 +40,12 @@ function TrainingPage() {
     }
   }, [attempt])
 
-  if (catalog) return <Training catalog={catalog} />
+  // Both pages are long, and the browser would keep the scroll position of the other one.
+  useEffect(() => {
+    scrollTo(0, 0)
+  }, [showRequirements])
+
+  if (catalog) return showRequirements ? <Requirements catalog={catalog} /> : <Training catalog={catalog} />
   return (
     <main className="page">
       <h1 className="brand">SenpAI</h1>
