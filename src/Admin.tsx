@@ -566,112 +566,131 @@ function NumberField(props: { label: string; value: number; min: number; max: nu
   )
 }
 
+/** Tells categories apart in the closed rows of the list. Short, so that the rows stay low on a phone. */
+function categorySummary(c: Category, techniqueCount: number): string {
+  const counts = c.type !== 'kata' && c.type !== 'free'
+  return [
+    CATEGORY_TYPES[c.type ?? 'normal'],
+    hasTargetTime(c) ? formatSeconds(c.targetSeconds!) : counts && `${c.repetitions} ×`,
+    `${techniqueCount} ${techniqueCount === 1 ? 'Technik' : 'Techniken'}`,
+  ]
+    .filter((part) => part !== false)
+    .map((part) => part.replaceAll(' ', '\u00a0')) // Lines break only between the parts.
+    .join(' · ')
+}
+
 function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Category[]) => void }) {
+  const [openId, setOpenId] = useState<string>()
   const { categories, techniques } = catalog
-  const add = () =>
-    onChange([
-      ...categories,
-      { id: crypto.randomUUID(), name: 'Neue Kategorie', repetitions: 10, repeatProbability: 0.3, pauseSeconds: 3 },
-    ])
+  const add = () => {
+    const category: Category = { id: crypto.randomUUID(), name: 'Neue Kategorie', repetitions: 10, repeatProbability: 0.3, pauseSeconds: 3 }
+    onChange([...categories, category])
+    setOpenId(category.id)
+  }
   return (
     <>
-      <p>In dieser Reihenfolge stehen die Kategorien zur Auswahl.</p>
+      <p>In dieser Reihenfolge stehen die Kategorien zur Auswahl. Tippe auf eine Kategorie, um sie zu bearbeiten.</p>
       <ol className="items">
-        {categories.map((c, i) => (
-          <li key={c.id} className="orderrow">
-            <span>{c.name}</span>
-            <button aria-label={`${c.name} nach oben`} disabled={i === 0} onClick={() => onChange(move(categories, i, -1))}>
-              ↑
-            </button>
-            <button aria-label={`${c.name} nach unten`} disabled={i === categories.length - 1} onClick={() => onChange(move(categories, i, 1))}>
-              ↓
-            </button>
-          </li>
-        ))}
-      </ol>
-      <h2>Einstellungen</h2>
-      <ul className="items">
-        {categories.map((c) => {
+        {categories.map((c, i) => {
           const change = (part: Partial<Category>) => onChange(replace(categories, c.id, part))
-          const used = techniques.some((t) => t.categoryId === c.id)
+          const techniqueCount = techniques.filter((t) => t.categoryId === c.id).length
+          const used = techniqueCount > 0
+          const open = c.id === openId
+          const name = c.name || 'Ohne Namen'
           return (
-            <li key={c.id} className="form">
-              <label className="field">
-                <span>Name</span>
-                <input value={c.name} onChange={(e) => change({ name: e.target.value })} />
-              </label>
-              <SpokenField item={c} onChange={(spoken) => change({ spoken })} />
-              <SelectField
-                label="Art"
-                options={CATEGORY_TYPES}
-                hint={TYPE_HINTS[c.type ?? 'normal']}
-                value={c.type ?? 'normal'}
-                onChange={(type) => change({ type })}
-              />
-              {c.type === 'partner' && (
-                <OrderChances value={orderChances(c)} onChange={(orderChances) => change({ orderChances })} />
+            <li key={c.id}>
+              <div className="categoryrow">
+                <button className="expand" aria-expanded={open} onClick={() => setOpenId(open ? undefined : c.id)}>
+                  <strong>{name}</strong>
+                  <span className="meta">{categorySummary(c, techniqueCount)}</span>
+                </button>
+                <button aria-label={`${name} nach oben`} disabled={i === 0} onClick={() => onChange(move(categories, i, -1))}>
+                  ↑
+                </button>
+                <button aria-label={`${name} nach unten`} disabled={i === categories.length - 1} onClick={() => onChange(move(categories, i, 1))}>
+                  ↓
+                </button>
+              </div>
+              {open && (
+                <div className="form">
+                  <label className="field">
+                    <span>Name</span>
+                    <input value={c.name} onChange={(e) => change({ name: e.target.value })} />
+                  </label>
+                  <SpokenField item={c} onChange={(spoken) => change({ spoken })} />
+                  <SelectField
+                    label="Art"
+                    options={CATEGORY_TYPES}
+                    hint={TYPE_HINTS[c.type ?? 'normal']}
+                    value={c.type ?? 'normal'}
+                    onChange={(type) => change({ type })}
+                  />
+                  {c.type === 'partner' && (
+                    <OrderChances value={orderChances(c)} onChange={(orderChances) => change({ orderChances })} />
+                  )}
+                  {hasDirection(c) && (
+                    <SelectField
+                      label="Wiederholungen"
+                      options={COUNTING}
+                      hint={c.targetSeconds === undefined ? 'Jede Technik gleich oft.' : 'Jede Technik ungefähr gleich lange, egal wie lange eine Wiederholung dauert. Beide Seiten zählen zusammen. Bei langsamerem Tempo sind es weniger Wiederholungen.'}
+                      value={c.targetSeconds === undefined ? 'fixed' : 'time'}
+                      onChange={(counting) => change({ targetSeconds: counting === 'time' ? DEFAULT_TARGET_SECONDS : undefined })}
+                    />
+                  )}
+                  {hasTargetTime(c) && (
+                    <NumberField
+                      label="Zeit pro Technik in Sekunden"
+                      min={5}
+                      max={600}
+                      value={c.targetSeconds!}
+                      onChange={(targetSeconds) => change({ targetSeconds })}
+                    />
+                  )}
+                  {c.type !== 'kata' && c.type !== 'free' && !hasTargetTime(c) && (
+                    <NumberField
+                      label={c.type === 'partner' ? 'Angriffe pro Seite und Partner' : 'Anzahl (1 = ohne Zählen)'}
+                      min={1}
+                      max={99}
+                      value={c.repetitions}
+                      onChange={(repetitions) => change({ repetitions })}
+                    />
+                  )}
+                  <NumberField
+                    label="Sekunden zum Bereitmachen"
+                    min={0}
+                    max={60}
+                    value={c.pauseSeconds}
+                    onChange={(pauseSeconds) => change({ pauseSeconds })}
+                  />
+                  <label className="field">
+                    <span>
+                      Chance auf einen weiteren Satz <output>{Math.round(c.repeatProbability * 100)} %</output>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={MAX_REPEAT * 100}
+                      step={5}
+                      value={Math.round(c.repeatProbability * 100)}
+                      onChange={(e) => change({ repeatProbability: Number(e.target.value) / 100 })}
+                    />
+                  </label>
+                  {hasDirection(c) && (
+                    <DirectionField
+                      label="Standard für Seiten und Richtung"
+                      value={c.defaultDirection ?? 'none'}
+                      onChange={(defaultDirection) => change({ defaultDirection })}
+                    />
+                  )}
+                  <button className="danger" disabled={used} onClick={() => onChange(categories.filter((x) => x.id !== c.id))}>
+                    {used ? 'Löschen erst ohne Techniken möglich' : 'Kategorie löschen'}
+                  </button>
+                </div>
               )}
-              {hasDirection(c) && (
-                <SelectField
-                  label="Wiederholungen"
-                  options={COUNTING}
-                  hint={c.targetSeconds === undefined ? 'Jede Technik gleich oft.' : 'Jede Technik ungefähr gleich lange, egal wie lange eine Wiederholung dauert. Beide Seiten zählen zusammen. Bei langsamerem Tempo sind es weniger Wiederholungen.'}
-                  value={c.targetSeconds === undefined ? 'fixed' : 'time'}
-                  onChange={(counting) => change({ targetSeconds: counting === 'time' ? DEFAULT_TARGET_SECONDS : undefined })}
-                />
-              )}
-              {hasTargetTime(c) && (
-                <NumberField
-                  label="Zeit pro Technik in Sekunden"
-                  min={5}
-                  max={600}
-                  value={c.targetSeconds!}
-                  onChange={(targetSeconds) => change({ targetSeconds })}
-                />
-              )}
-              {c.type !== 'kata' && c.type !== 'free' && !hasTargetTime(c) && (
-                <NumberField
-                  label={c.type === 'partner' ? 'Angriffe pro Seite und Partner' : 'Anzahl (1 = ohne Zählen)'}
-                  min={1}
-                  max={99}
-                  value={c.repetitions}
-                  onChange={(repetitions) => change({ repetitions })}
-                />
-              )}
-              <NumberField
-                label="Sekunden zum Bereitmachen"
-                min={0}
-                max={60}
-                value={c.pauseSeconds}
-                onChange={(pauseSeconds) => change({ pauseSeconds })}
-              />
-              <label className="field">
-                <span>
-                  Chance auf einen weiteren Satz <output>{Math.round(c.repeatProbability * 100)} %</output>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={MAX_REPEAT * 100}
-                  step={5}
-                  value={Math.round(c.repeatProbability * 100)}
-                  onChange={(e) => change({ repeatProbability: Number(e.target.value) / 100 })}
-                />
-              </label>
-              {hasDirection(c) && (
-                <DirectionField
-                  label="Standard für Seiten und Richtung"
-                  value={c.defaultDirection ?? 'none'}
-                  onChange={(defaultDirection) => change({ defaultDirection })}
-                />
-              )}
-              <button className="danger" disabled={used} onClick={() => onChange(categories.filter((x) => x.id !== c.id))}>
-                {used ? 'Löschen erst ohne Techniken möglich' : 'Kategorie löschen'}
-              </button>
             </li>
           )
         })}
-      </ul>
+      </ol>
       <button onClick={add}>Kategorie hinzufügen</button>
     </>
   )
