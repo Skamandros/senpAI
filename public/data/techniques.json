@@ -144,7 +144,8 @@
       "repeatProbability": 0.3,
       "pauseSeconds": 5,
       "type": "free",
-      "spoken": "じゆうくみて"
+      "spoken": "じゆうくみて",
+      "buildsOn": "kumite-waza"
     }
   ],
   "techniques": [
