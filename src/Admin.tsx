@@ -7,8 +7,9 @@ import {
   countOf,
   catalogProblems,
   directionOf,
-  easierTechniques,
+  easierOnes,
   DIRECTIONS,
+  firstBelt,
   hasDirection,
   hasTargetTime,
   MAX_COUNT,
@@ -16,9 +17,10 @@ import {
   moveTechnique,
   orderChances,
   PARTNER_ORDERS,
+  possibleBaseCategories,
   possibleBases,
   SECOND_STEPS,
-  unlinkTechnique,
+  unlink,
   upgradeCatalog,
   type Belt,
   type Catalog,
@@ -339,9 +341,9 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
                   catalog={catalog}
                   onChange={(part) =>
                     // Chains stay within a category.
-                    onChange(replace(part.categoryId ? unlinkTechnique(catalog.techniques, t.id) : catalog.techniques, t.id, part))
+                    onChange(replace(part.categoryId ? unlink(catalog.techniques, t.id) : catalog.techniques, t.id, part))
                   }
-                  onDelete={() => onChange(unlinkTechnique(catalog.techniques, t.id).filter((x) => x.id !== t.id))}
+                  onDelete={() => onChange(unlink(catalog.techniques, t.id).filter((x) => x.id !== t.id))}
                 />
               )}
             </li>
@@ -466,7 +468,7 @@ function BaseField({ technique: t, catalog, onChange }: { technique: Technique; 
   // After a change of belts, the current choice can be invalid. It stays visible, next to the message about it.
   if (base && !options.includes(base)) options.push(base)
   const beltName = (id: string) => catalog.belts.find((b) => b.id === id)?.name
-  const replaced = easierTechniques(catalog.techniques, t).map((x) => x.name || 'Ohne Namen')
+  const replaced = easierOnes(catalog.techniques, t).map((x) => x.name || 'Ohne Namen')
   return (
     <label className="field">
       <span>Baut auf</span>
@@ -603,16 +605,41 @@ function NumberField(props: { label: string; value: number; min: number; max: nu
 }
 
 /** Tells categories apart in the closed rows of the list. Short, so that the rows stay low on a phone. */
-function categorySummary(c: Category, techniqueCount: number): string {
+function categorySummary(c: Category, techniqueCount: number, base?: Category): string {
   const counts = c.type !== 'kata' && c.type !== 'free'
   return [
     CATEGORY_TYPES[c.type ?? 'normal'],
     hasTargetTime(c) ? formatSeconds(c.targetSeconds!) : counts && `${c.repetitions} ×`,
     `${techniqueCount} ${techniqueCount === 1 ? 'Technik' : 'Techniken'}`,
+    base !== undefined && `baut auf ${base.name || 'Ohne Namen'} auf`,
   ]
     .filter((part) => part !== false)
     .map((part) => part.replaceAll(' ', '\u00a0')) // Lines break only between the parts.
     .join(' · ')
+}
+
+function BaseCategoryField({ category: c, catalog, onChange }: { category: Category; catalog: Catalog; onChange: (buildsOn?: string) => void }) {
+  const options = possibleBaseCategories(catalog.categories, c)
+  const replaced = easierOnes(catalog.categories, c).map((x) => x.name || 'Ohne Namen')
+  const belt = firstBelt(catalog, c.id)
+  return (
+    <label className="field">
+      <span>Baut auf</span>
+      <select value={c.buildsOn ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
+        <option value="">Keiner anderen Kategorie</option>
+        {options.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name || 'Ohne Namen'}
+          </option>
+        ))}
+      </select>
+      <small className="hint">
+        {replaced.length === 0
+          ? 'Die einfachere Kategorie entfällt in Prüfungen, sobald der gewählte Gürtel eine Technik aus dieser Kategorie enthält.'
+          : `${belt ? `Ab ${belt.name}` : 'Sobald diese Kategorie eine Technik hat,'} ${replaced.length === 1 ? 'entfällt' : 'entfallen'} im Prüfungsprogramm und in den Prüfungsanforderungen: ${replaced.join('; ')}. Einzeln trainieren geht weiterhin.`}
+      </small>
+    </label>
+  )
 }
 
 function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Category[]) => void }) {
@@ -638,7 +665,7 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
               <div className="categoryrow">
                 <button className="expand" aria-expanded={open} onClick={() => setOpenId(open ? undefined : c.id)}>
                   <strong>{name}</strong>
-                  <span className="meta">{categorySummary(c, techniqueCount)}</span>
+                  <span className="meta">{categorySummary(c, techniqueCount, categories.find((x) => x.id === c.buildsOn))}</span>
                 </button>
                 <button aria-label={`${name} nach oben`} disabled={i === 0} onClick={() => onChange(move(categories, i, -1))}>
                   ↑
@@ -661,6 +688,7 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                     value={c.type ?? 'normal'}
                     onChange={(type) => change({ type })}
                   />
+                  <BaseCategoryField category={c} catalog={catalog} onChange={(buildsOn) => change({ buildsOn })} />
                   {c.type === 'partner' && (
                     <OrderChances value={orderChances(c)} onChange={(orderChances) => change({ orderChances })} />
                   )}
@@ -718,7 +746,7 @@ function Categories({ catalog, onChange }: { catalog: Catalog; onChange: (c: Cat
                       onChange={(defaultDirection) => change({ defaultDirection })}
                     />
                   )}
-                  <button className="danger" disabled={used} onClick={() => onChange(categories.filter((x) => x.id !== c.id))}>
+                  <button className="danger" disabled={used} onClick={() => onChange(unlink(categories, c.id).filter((x) => x.id !== c.id))}>
                     {used ? 'Löschen erst ohne Techniken möglich' : 'Kategorie löschen'}
                   </button>
                 </div>

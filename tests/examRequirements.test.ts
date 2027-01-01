@@ -46,3 +46,10 @@ test('checks what a belt says about the exam', () => {
   expect(check({ requirements: 1 })).toHaveLength(1)
   expect(check({ noExam: 'x' })).toHaveLength(1)
 })
+
+test('a harder category replaces the easier one from its first belt on', () => {
+  const linked = { ...catalog, categories: catalog.categories.map((c) => (c.id === 'kata' ? { ...c, buildsOn: 'kihon' } : c)) }
+  expect(at('b1', linked)).toEqual([['kihon', true, ['easy', 'stays'], []]])
+  expect(at('b2', linked)).toEqual([['kata', true, ['form'], []]])
+  expect(at('b3', linked)).toEqual([['kata', false, [], ['form']]])
+})

@@ -1,4 +1,4 @@
-import { eligibleTechniques, type Catalog, type Category, type Technique } from './model'
+import { eligibleTechniques, examCategories, type Catalog, type Category, type Technique } from './model'
 
 export interface CategoryRequirements {
   category: Category
@@ -10,11 +10,11 @@ export interface CategoryRequirements {
   earlier: Technique[]
 }
 
-/** What an exam for the belt can ask for, by category. As in training, harder variants replace the easier ones. */
+/** What an exam for the belt can ask for, by category. As in training, harder variants replace the easier ones, and the same goes for categories. */
 export function examRequirements(catalog: Catalog, beltId: string): CategoryRequirements[] {
   const rank = new Map(catalog.belts.map((b, i) => [b.id, i]))
   const rankOf = (t: Technique) => rank.get(t.beltId) ?? 0
-  return catalog.categories
+  return examCategories(catalog, beltId)
     .map((category) => {
       const all = eligibleTechniques(catalog, category.id, beltId)
       return {

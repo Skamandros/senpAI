@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BeltPicker } from './BeltPicker'
 import { exportRequirements, preparePdf } from './exportPdf'
-import { beltBackground, type Belt, type Catalog, type Technique } from './model'
+import { beltBackground, type Belt, type Catalog, type Category, type Technique } from './model'
 import { examRequirements } from './examRequirements'
 import { RequirementsText } from './RequirementsText'
 import { load } from './storage'
@@ -62,6 +62,7 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
               <h2>
                 {category.name} {isNew && <span className="badge">Neue Kategorie</span>}
               </h2>
+              {isNew && <ReplacedCategory category={category} catalog={catalog} />}
               <ul className="required">
                 {fresh.map((t) => (
                   <Row key={t.id} technique={t} catalog={catalog} isNew />
@@ -104,6 +105,11 @@ function PdfButton({ catalog, belt, onlyNew }: { catalog: Catalog; belt: Belt; o
       {state === 'failed' && <p role="alert">Das PDF konnte nicht erstellt werden. Prüfe deine Internetverbindung.</p>}
     </div>
   )
+}
+
+function ReplacedCategory({ category, catalog }: { category: Category; catalog: Catalog }) {
+  const base = catalog.categories.find((c) => c.id === category.buildsOn)
+  return base && <p className="hint">Ersetzt {base.name}.</p>
 }
 
 function Row({ technique: t, catalog, isNew }: { technique: Technique; catalog: Catalog; isNew?: boolean }) {

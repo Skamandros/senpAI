@@ -56,6 +56,8 @@ export interface Category {
   pauseSeconds: number
   /** For techniques without an own direction. Without it, that is 'none'. */
   defaultDirection?: Direction
+  /** The easier category that this one replaces in exams, from the first belt with a technique of this one. */
+  buildsOn?: string
 }
 
 export interface Technique {
@@ -187,16 +189,51 @@ export function eligibleTechniques(catalog: Catalog, categoryId: string, beltId:
   return all.filter((t) => !replaced.has(t.id))
 }
 
-/** All easier techniques that this one builds on, from the hardest to the easiest. Ends where an invalid chain runs in circles. */
-export function easierTechniques(techniques: Technique[], technique: Technique): Technique[] {
-  const byId = new Map(techniques.map((t) => [t.id, t]))
-  const chain = new Set<Technique>()
-  let next = byId.get(technique.buildsOn ?? '')
+/** Techniques and categories can both build on an easier one of their kind. */
+interface Link {
+  id: string
+  buildsOn?: string
+}
+
+/** Everything easier that this item builds on, from the hardest to the easiest. Ends where an invalid chain runs in circles. */
+export function easierOnes<T extends Link>(list: T[], item: T): T[] {
+  const byId = new Map(list.map((x) => [x.id, x]))
+  const chain = new Set<T>()
+  let next = byId.get(item.buildsOn ?? '')
   while (next && !chain.has(next)) {
     chain.add(next)
     next = byId.get(next.buildsOn ?? '')
   }
   return [...chain]
+}
+
+/** The lowest belt with a technique of the category. */
+export function firstBelt({ belts, techniques }: Catalog, categoryId: string): Belt | undefined {
+  const used = new Set(techniques.filter((t) => t.categoryId === categoryId).map((t) => t.beltId))
+  return belts.find((b) => used.has(b.id))
+}
+
+/**
+ * Categories that an exam for the belt covers. One that others build on drops out as soon as one of those has a
+ * technique for the belt, even if a category between them has none yet.
+ */
+export function examCategories(catalog: Catalog, beltId: string): Category[] {
+  const { belts, categories } = catalog
+  const reached = new Set(belts.slice(0, belts.findIndex((b) => b.id === beltId) + 1))
+  const replaced = new Set(
+    categories
+      .filter((c) => {
+        const first = firstBelt(catalog, c.id)
+        return first && reached.has(first)
+      })
+      .flatMap((c) => easierOnes(categories, c)),
+  )
+  return categories.filter((c) => !replaced.has(c))
+}
+
+/** Categories that this one can build on: all others that do not build on it themselves. */
+export function possibleBaseCategories(categories: Category[], category: Category): Category[] {
+  return categories.filter((c) => c !== category && !easierOnes(categories, c).includes(category))
 }
 
 /** Techniques that this one can build on: same category and a lower belt. Sorted from the lowest belt to the highest. */
@@ -222,10 +259,10 @@ export function moveTechnique(techniques: Technique[], id: string, to: number): 
   return techniques.map((t) => (inGroup(t) ? group[next++] : t))
 }
 
-/** Takes a technique out of its chain, for example before deleting it. Harder ones then build on the next easier one. */
-export function unlinkTechnique(techniques: Technique[], id: string): Technique[] {
-  const base = techniques.find((t) => t.id === id)?.buildsOn
-  return techniques.map((t) => (t.id === id ? { ...t, buildsOn: undefined } : t.buildsOn === id ? { ...t, buildsOn: base } : t))
+/** Takes an item out of its chain, for example before deleting it. Harder ones then build on the next easier one. */
+export function unlink<T extends Link>(list: T[], id: string): T[] {
+  const base = list.find((x) => x.id === id)?.buildsOn
+  return list.map((x) => (x.id === id ? { ...x, buildsOn: undefined } : x.buildsOn === id ? { ...x, buildsOn: base } : x))
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -278,6 +315,10 @@ export function catalogProblems(value: unknown): string[] {
       problems.push(`${label(x)}: Die Wahrscheinlichkeiten der Reihenfolgen müssen zusammen 100 % ergeben.`)
     } else if (x.type === 'partner' && (chances.alternating as number) > 0 && (x.repetitions as number) * 2 > MAX_COUNT) problems.push(`${label(x)}: Bei Seitenwechsel nach jedem Angriff sind höchstens 49 Wiederholungen möglich.`)
     if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
+    if (x.buildsOn !== undefined) {
+      if (!c.categories.some((y) => y.id === x.buildsOn)) problems.push(`${label(x)}: Die einfachere Kategorie fehlt.`)
+      else if (easierOnes(c.categories, x).includes(x)) problems.push(`${label(x)}: Die Kategorie baut auf sich selbst auf.`)
+    }
     if (!inRange(x.repeatProbability, 0, MAX_REPEAT)) problems.push(`${label(x)}: Wahrscheinlichkeit ist ungültig.`)
     if (!inRange(x.pauseSeconds, 0, 60)) problems.push(`${label(x)}: Pause muss zwischen 0 und 60 Sekunden liegen.`)
   }
