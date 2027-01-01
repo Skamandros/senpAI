@@ -91,7 +91,7 @@ export const MAX_REPEAT = 0.9
 
 /** Slider positions for the duration of one repetition: fine for single techniques, coarse for Kata. */
 export const SECOND_STEPS = [
-  0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300,
+  0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105, 120, 150, 180, 240, 300,
 ]
 
 export function orderChances(category: Category): Record<PartnerOrder, number> {
