@@ -115,26 +115,6 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
   }
 
   const items: Item[] = []
-  const extra = parseRequirements(belt.requirements)
-  if (extra.length > 0) items.push(heading('Weitere Anforderungen', columnWidth))
-  for (const { kind, text, isNew } of extra) {
-    const style = kind === 'heading' || isNew ? 'bold' : 'normal'
-    const indent = kind === 'item' ? 3.5 : 0
-    setFont(style)
-    const lines = wrap(text, columnWidth - indent - (kind === 'heading' && isNew ? 11 : 0))
-    items.push({
-      // An empty line only separates.
-      height: text ? lines.length * LINE : LINE / 2,
-      isSubheading: kind === 'heading',
-      draw: (x, y) => {
-        if (isNew && kind === 'item') square(x, y)
-        else if (isNew) newLabel(x + columnWidth, y)
-        setFont(style)
-        if (kind === 'item' && !isNew) doc.text('•', x + 0.4, y)
-        lines.forEach((line, i) => doc.text(line, x + indent, y + i * LINE))
-      },
-    })
-  }
   for (const { category, isNew, fresh, earlier } of examRequirements(catalog, belt.id)) {
     const rows = [
       ...fresh.map((technique) => ({ technique, since: '' })),
@@ -163,6 +143,27 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
         },
       })
     }
+  }
+
+  const extra = parseRequirements(belt.requirements)
+  if (extra.length > 0) items.push(heading('Weitere Anforderungen', columnWidth))
+  for (const { kind, text, isNew } of extra) {
+    const style = kind === 'heading' || isNew ? 'bold' : 'normal'
+    const indent = kind === 'item' ? 3.5 : 0
+    setFont(style)
+    const lines = wrap(text, columnWidth - indent - (kind === 'heading' && isNew ? 11 : 0))
+    items.push({
+      // An empty line only separates.
+      height: text ? lines.length * LINE : LINE / 2,
+      isSubheading: kind === 'heading',
+      draw: (x, y) => {
+        if (isNew && kind === 'item') square(x, y)
+        else if (isNew) newLabel(x + columnWidth, y)
+        setFont(style)
+        if (kind === 'item' && !isNew) doc.text('•', x + 0.4, y)
+        lines.forEach((line, i) => doc.text(line, x + indent, y + i * LINE))
+      },
+    })
   }
 
   let places = arrange(items, y, bottom)

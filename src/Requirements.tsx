@@ -43,13 +43,6 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
 
           <PdfButton catalog={catalog} belt={belt} onlyNew={onlyNew && earlierCount > 0} />
 
-          {belt.requirements?.trim() && (
-            <section>
-              <h2>Weitere Anforderungen</h2>
-              <RequirementsText text={belt.requirements} />
-            </section>
-          )}
-
           {earlierCount > 0 && (
             <fieldset>
               <legend>Techniken</legend>
@@ -78,6 +71,13 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
             </section>
           ))}
           {shown.length === 0 && <p>{onlyNew ? 'Für diesen Gürtel gibt es keine neuen Techniken.' : 'Für diesen Gürtel sind noch keine Techniken angelegt.'}</p>}
+
+          {belt.requirements?.trim() && (
+            <section>
+              <h2>Weitere Anforderungen</h2>
+              <RequirementsText text={belt.requirements} />
+            </section>
+          )}
         </>
       )}
     </main>
