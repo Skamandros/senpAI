@@ -12,48 +12,55 @@
       "id": "8kyu",
       "name": "8. Kyu (Gelb)",
       "color": "#f5cf2e",
-      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung (neu)\n\n# Sonstiges (neu)\n- mind. 20 Trainingseinheiten seit letzter Prüfung\n- 3 Monate Wartezeit seit letzter Prüfung"
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung (neu)\n# Sonstiges (neu)\n- mind. 20 Trainingseinheiten seit letzter Prüfung\n- 3 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "7kyu",
       "name": "7. Kyu (Orange)",
       "color": "#f08a24",
-      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta (neu)"
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta (neu)\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "6kyu",
       "name": "6. Kyu (Grün)",
-      "color": "#2f9e55"
+      "color": "#2f9e55",
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens (neu)\n# Fitness (wird nur gefordert, wenn das Ergebnis knapp ist) (neu)\n- 40 Liegestütze\n- 32 Sit-Ups\n- 24 Kniebeuge mit Mae Geri\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "5kyu",
       "name": "5. Kyu (Blau)",
-      "color": "#2f6fd6"
+      "color": "#2f6fd6",
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens\n# Fitness (wird nur gefordert, wenn das Ergebnis knapp ist)\n- 50 Liegestütze\n- 40 Sit-Ups\n- 30 Kniebeuge mit Mae Geri\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "4kyu",
       "name": "4. Kyu (Violett)",
-      "color": "#8000ff"
+      "color": "#8000ff",
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens\n- Dojokun (neu)\n# Fitness (wird nur gefordert, wenn das Ergebnis knapp ist)\n- 60 Liegestütze\n- 48 Sit-Ups\n- 36 Kniebeuge mit Mae Geri\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "3kyu",
       "name": "3. Kyu (Braun)",
-      "color": "#8a5230"
+      "color": "#8a5230",
+      "requirements": "# Theorie (mündlich oder schriftlich) (neu)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens\n- Dojokun\n- Geschichte des Seibukan (neu)\n- Wettkampfregeln (neu)\n- Erfahrungen als Trainerassistent (neu)\n# Fitness (wird nur gefordert, wenn das Ergebnis knapp ist)\n- 70 Liegestütze\n- 56 Sit-Ups\n- 42 Kniebeuge mit Mae Geri\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "2kyu",
       "name": "2. Kyu (Braun)",
-      "color": "#8a5230"
+      "color": "#8a5230",
+      "requirements": "# Theorie (mündlich oder schriftlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens\n- Dojokun\n- Geschichte des Shorin-Ryu Karate (neu)\n- Geschichte des Seibukan\n- Wettkampfregeln\n- Erfahrungen als Trainerassistent\n# Fitness (wird nur gefordert, wenn das Ergebnis knapp ist)\n- 80 Liegestütze\n- 64 Sit-Ups\n- 48 Kniebeuge mit Mae Geri\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "1kyu",
       "name": "1. Kyu (Braun)",
-      "color": "#8a5230"
+      "color": "#8a5230",
+      "requirements": "# Theorie (mündlich oder schriftlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens\n- Dojokun\n- Geschichte des Shorin-Ryu Karate\n- Geschichte des Seibukan\n- Wettkampfregeln\n- Erfahrungen als Trainerassistent\n- Bunkai (neu)\n# Fitness (wird nur gefordert, wenn das Ergebnis knapp ist)\n- 90 Liegestütze\n- 72 Sit-Ups\n- 54 Kniebeuge mit Mae Geri\n# Sonstiges\n- mind. 25 Trainingseinheiten seit letzter Prüfung\n- 4 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "dan",
       "name": "1. Dan (Schwarz)",
-      "color": "#000000"
+      "color": "#000000",
+      "requirements": "# Theorie (schriftlich) (neu)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta\n- Erklärung des Abzeichens\n- Dojokun\n- Geschichte des Karate allgemein (neu)\n- Geschichte des Shorin-Ryu Karate\n- Geschichte des Seibukan\n- Wettkampfregeln\n- Turnierordnung (neu)\n- Erfahrungen als Trainerassistent\n- Bunkai\n# Fitness (Liegestütze sind Pflicht, Rest nur wenn es knapp ist)\n- 100 Kobushi No Ude Tate Fuse (neu)\n- 80 Sit-Ups\n- 60 Kniebeuge mit Mae Geri\n# Sonstiges\n- 18. Lebensjahr vollendet\n- 1 Jahr Wartezeit seit letzter Prüfung"
     },
     {
       "id": "867c6c26-45da-4f2f-8429-31f961f1da01",
