@@ -12,12 +12,13 @@
       "id": "8kyu",
       "name": "8. Kyu (Gelb)",
       "color": "#f5cf2e",
-      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung (neu)"
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung (neu)\n\n# Sonstiges (neu)\n- mind. 20 Trainingseinheiten seit letzter Prüfung\n- 3 Monate Wartezeit seit letzter Prüfung"
     },
     {
       "id": "7kyu",
       "name": "7. Kyu (Orange)",
-      "color": "#f08a24"
+      "color": "#f08a24",
+      "requirements": "# Theorie (mündlich)\n- Vokabeln der Techniken\n- Begrüßung\n- Zusätzlich die Bedeutung von Dojo, Sensei, Senpai, die Zahlen von 1-10, Onegai Shimas, Arigato Gozaimashta (neu)"
     },
     {
       "id": "6kyu",
