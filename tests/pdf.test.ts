@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { Catalog, Technique } from '../src/model'
-import { arrange, pdfFileName, requirementsPdf, type PaperFormat } from '../src/pdf'
+import { arrange, pdfFileName, requirementsPdf, wrapName, type PaperFormat } from '../src/pdf'
 
 const font = (name: string): string => readFileSync(`src/fonts/${name}.ttf`, 'base64')
 const fonts = { regular: font('DejaVuSansCondensed'), bold: font('DejaVuSansCondensed-Bold') }
@@ -41,6 +41,14 @@ test('a heading stays in one column with its first subheading and line', () => {
   const items = [item, item, item, { ...item, isHeading: true }, { ...item, isSubheading: true }, item]
   // The heading and the subheading would still fit into the first column, but not the line after them.
   expect(arrange(items, 0, 0, 20).map((p) => p.column)).toEqual([0, 0, 0, 1, 1, 1])
+})
+
+test('long technique names break after a comma if possible', () => {
+  const lines = (name: string) => wrapName(name, (text) => text.length, 30, 26)
+  expect(lines('Jodan Uke, Chudan Tsuki')).toEqual(['Jodan Uke, Chudan Tsuki'])
+  expect(lines('Migi Jodan Tsuki, Hidari Chudan Tsuki')).toEqual(['Migi Jodan Tsuki,', 'Hidari Chudan Tsuki'])
+  expect(lines('Jodan Uke, Chudan Uke, Uraken, Gedan Barai, Chudan Tsuki')).toEqual(['Jodan Uke, Chudan Uke, Uraken,', 'Gedan Barai, Chudan Tsuki'])
+  expect(lines('Yubi Sake No Ude Tate Fuse No Undo')).toEqual(['Yubi Sake No Ude Tate Fuse No', 'Undo'])
 })
 
 test('file names have no special characters', () => {

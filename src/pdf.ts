@@ -19,8 +19,9 @@ export interface PdfOptions {
 
 // All lengths are in millimetres. The text has the same size on all paper.
 const PAPER = {
-  a4: { margin: 12, gap: 7, titleSize: 14 },
-  a5: { margin: 9, gap: 5, titleSize: 12 },
+  a4: { margin: 12, gap: 7, titleSize: 14, wrapIndent: 0 },
+  // Many technique names wrap in the narrow columns. The indent shows where the next one starts.
+  a5: { margin: 9, gap: 5, titleSize: 12, wrapIndent: 4 },
 }
 const COLUMNS = 2
 const LINE = 3.7
@@ -64,9 +65,27 @@ export function arrange(items: Item[], top: number, nextTop: number, bottom: num
   })
 }
 
+/** Breaks a technique name into lines, after a comma where possible, so that the parts of a combination stay whole. */
+export function wrapName(name: string, measure: (text: string) => number, firstWidth: number, nextWidth: number): string[] {
+  const lines: string[] = []
+  let words = name.normalize('NFC').split(/\s+/)
+  while (words.length > 0) {
+    const width = lines.length ? nextWidth : firstWidth
+    let count = words.length
+    while (count > 1 && measure(words.slice(0, count).join(' ')) > width) count--
+    if (count < words.length) {
+      const atComma = words.slice(0, count).map((word) => word.endsWith(',')).lastIndexOf(true) + 1
+      count = atComma || count
+    }
+    lines.push(words.slice(0, count).join(' '))
+    words = words.slice(count)
+  }
+  return lines
+}
+
 /** The exam requirements of one belt for printing: black on white, in two columns. */
 export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, { format, onlyNew, date }: PdfOptions): jsPDF {
-  const { margin, gap, titleSize } = PAPER[format]
+  const { margin, gap, titleSize, wrapIndent } = PAPER[format]
   const doc = new jsPDF({ format, compress: true })
   doc.addFileToVFS('regular.ttf', fonts.regular)
   doc.addFont('regular.ttf', FONT, 'normal')
@@ -141,13 +160,14 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
       setFont('normal', 7)
       const sinceWidth = since ? doc.getTextWidth(since) + 2 : 0
       setFont(since ? 'normal' : 'bold')
-      const lines = wrap(technique.name.trim(), columnWidth - 3.5 - sinceWidth)
+      const width = columnWidth - 3.5 - sinceWidth
+      const lines = wrapIndent ? wrapName(technique.name.trim(), (text) => doc.getTextWidth(text), width, width - wrapIndent) : wrap(technique.name.trim(), width)
       items.push({
         height: lines.length * LINE,
         draw: (x, y) => {
           if (!since) square(x, y)
           setFont(since ? 'normal' : 'bold')
-          lines.forEach((line, i) => doc.text(line, x + 3.5, y + i * LINE))
+          lines.forEach((line, i) => doc.text(line, x + 3.5 + (i ? wrapIndent : 0), y + i * LINE))
           if (!since) return
           setFont('normal', 7)
           doc.text(since, x + columnWidth, y, { align: 'right' })
