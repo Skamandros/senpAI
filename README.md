@@ -28,6 +28,8 @@ The page also creates a compact black-and-white PDF for printing (`src/pdf.ts`, 
 
 A technique can build on an easier one of the same category and a lower belt, for example the same punch in a more difficult stance. If the chosen belt includes both, only the harder one is practised, in every kind of training. The exam requirements list only that one, too. Chains are possible.
 
+A whole category can build on another one, too, for example Jiyu Kumite on Kumite Waza. From the first belt with a technique in the harder category, the easier one drops out of the exam program and the exam requirements. It can still be trained as a single category.
+
 ### Order of techniques
 
 Within a category, techniques are sorted by belt. Those of the same belt can be dragged into any order in the technique management. The exam program follows this order, while training a single category draws techniques at random.

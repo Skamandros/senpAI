@@ -4,7 +4,7 @@ import { decodeBase64, encodeBase64 } from '../src/github'
 import { japanesePhrases } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
 import { dragTarget } from '../src/reorder'
-import { beltBackground, catalogProblems, eligibleTechniques, moveTechnique, pickOrder, possibleBases, unlinkTechnique, upgradeCatalog, type Catalog, type Technique } from '../src/model'
+import { beltBackground, catalogProblems, eligibleTechniques, moveTechnique, pickOrder, possibleBaseCategories, possibleBases, unlink, upgradeCatalog, type Catalog, type Technique } from '../src/model'
 
 const catalog: Catalog = data as Catalog
 
@@ -121,8 +121,8 @@ test('a technique can only build on one of the same category with a lower belt',
 })
 
 test('a chain closes when a technique leaves it', () => {
-  expect(unlinkTechnique(chain, 'b').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'a', 'a', undefined])
-  expect(unlinkTechnique(chain, 'a').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'b', undefined, undefined])
+  expect(unlink(chain, 'b').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'a', 'a', undefined])
+  expect(unlink(chain, 'a').map((t) => t.buildsOn)).toEqual([undefined, undefined, 'b', undefined, undefined])
 })
 
 test('a technique moves only among those of the same category and belt', () => {
@@ -140,4 +140,17 @@ test('a dragged row lands where it passes the middle of its neighbours, and stay
   expect(dragTarget(rows, 0, 9999)).toEqual({ offset: 460, to: 2 })
   expect(dragTarget(rows, 2, -9999)).toEqual({ offset: -460, to: 0 })
   expect(dragTarget(rows, 1, -40)).toEqual({ offset: -40, to: 0 })
+})
+
+test('a category can only build on one that does not build on it', () => {
+  const [a, b, c] = catalog.categories.map((x) => ({ ...x, buildsOn: undefined }))
+  const linked = [a, { ...b, buildsOn: a.id }, { ...c, buildsOn: b.id }]
+  expect(possibleBaseCategories(linked, linked[0]).some((x) => x === linked[1] || x === linked[2])).toBe(false)
+  expect(possibleBaseCategories(linked, linked[2])).toEqual([linked[0], linked[1]])
+  const check = (...first: (string | undefined)[]) =>
+    catalogProblems({ ...catalog, categories: catalog.categories.map((x, i) => ({ ...x, buildsOn: first[i] })) })
+  expect(check(undefined, a.id, b.id)).toEqual([])
+  expect(check('missing')).toHaveLength(1)
+  expect(check(a.id)).toHaveLength(1)
+  expect(check(b.id, a.id)).toHaveLength(2)
 })

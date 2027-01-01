@@ -1,4 +1,4 @@
-import { eligibleTechniques, hasPartner, pickOrder, type Catalog } from './model'
+import { eligibleTechniques, examCategories, hasPartner, pickOrder, type Catalog } from './model'
 import type { Block } from './session'
 
 export interface ProgramChoice {
@@ -25,11 +25,11 @@ export interface Program {
   earlierTotal: number
 }
 
-/** All categories in their order: everything new for the belt, and a random part of what earlier belts need. */
+/** All categories of the exam in their order: everything new for the belt, and a random part of what earlier belts need. */
 export function buildProgram(catalog: Catalog, { beltId, completeness, odd }: ProgramChoice, draw: Draw): Program {
   const rank = new Map(catalog.belts.map((b, i) => [b.id, i]))
   const result: Program = { blocks: [], fresh: 0, earlier: 0, earlierTotal: 0 }
-  for (const category of catalog.categories) {
+  for (const category of examCategories(catalog, beltId)) {
     if (odd && hasPartner(category)) continue
     const all = eligibleTechniques(catalog, category.id, beltId)
     const earlier = all.filter((t) => t.beltId !== beltId).sort((a, b) => (draw[a.id] ?? 0) - (draw[b.id] ?? 0))
