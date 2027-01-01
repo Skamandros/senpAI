@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { Catalog, Technique } from '../src/model'
-import { pdfFileName, requirementsPdf } from '../src/pdf'
+import { arrange, pdfFileName, requirementsPdf, type PaperFormat } from '../src/pdf'
 
 const font = (name: string): string => readFileSync(`src/fonts/${name}.ttf`, 'base64')
 const fonts = { regular: font('DejaVuSansCondensed'), bold: font('DejaVuSansCondensed-Bold') }
@@ -14,8 +14,8 @@ const catalog = (early: number, late: number): Catalog => ({
   categories: ['a', 'b'].map((id) => ({ id, name: id, repetitions: 1, repeatProbability: 0, pauseSeconds: 1 })),
   techniques: [...techniques('1', early), ...techniques('2', late)],
 })
-const pages = (c: Catalog, onlyNew = false, requirements?: string) =>
-  requirementsPdf(c, { ...c.belts[1], requirements }, fonts, { onlyNew, date: new Date(2026, 11, 31) }).getNumberOfPages()
+const pages = (c: Catalog, onlyNew = false, requirements?: string, format: PaperFormat = 'a4') =>
+  requirementsPdf(c, { ...c.belts[1], requirements }, fonts, { format, onlyNew, date: new Date(2026, 11, 31) }).getNumberOfPages()
 
 test('about 120 techniques fit on one page', () => {
   expect(pages(catalog(0, 0))).toBe(1)
@@ -28,7 +28,23 @@ test('long requirements continue on more pages', () => {
   expect(pages(catalog(10, 10), false, 'Theorie: Kihon und Kumite\n'.repeat(180))).toBe(2)
 })
 
+test('A5 pages are smaller and continue on a second page', () => {
+  const c = catalog(40, 20)
+  const { pageSize } = requirementsPdf(c, c.belts[1], fonts, { format: 'a5', onlyNew: false, date: new Date() }).internal
+  expect([pageSize.getWidth(), pageSize.getHeight()].map(Math.round)).toEqual([148, 210])
+  expect(pages(c, false, undefined, 'a5')).toBe(1)
+  expect(pages(catalog(100, 20), false, undefined, 'a5')).toBe(2)
+})
+
+test('a heading stays in one column with its first subheading and line', () => {
+  const item = { height: 4, draw: () => {} }
+  const items = [item, item, item, { ...item, isHeading: true }, { ...item, isSubheading: true }, item]
+  // The heading and the subheading would still fit into the first column, but not the line after them.
+  expect(arrange(items, 0, 0, 20).map((p) => p.column)).toEqual([0, 0, 0, 1, 1, 1])
+})
+
 test('file names have no special characters', () => {
-  expect(pdfFileName({ id: 'x', name: '6. Kyu (Grün)', color: '#ffffff' })).toBe('Pruefungsanforderungen-6-Kyu-Gruen.pdf')
-  expect(pdfFileName({ id: 'x', name: '帯', color: '#ffffff' })).toBe('Pruefungsanforderungen.pdf')
+  expect(pdfFileName({ id: 'x', name: '6. Kyu (Grün)', color: '#ffffff' }, 'a4')).toBe('Pruefungsanforderungen-6-Kyu-Gruen.pdf')
+  expect(pdfFileName({ id: 'x', name: '6. Kyu (Grün)', color: '#ffffff' }, 'a5')).toBe('Pruefungsanforderungen-6-Kyu-Gruen-A5.pdf')
+  expect(pdfFileName({ id: 'x', name: '帯', color: '#ffffff' }, 'a4')).toBe('Pruefungsanforderungen.pdf')
 })

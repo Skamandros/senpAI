@@ -1,6 +1,7 @@
 import boldUrl from './fonts/DejaVuSansCondensed-Bold.ttf?url'
 import regularUrl from './fonts/DejaVuSansCondensed.ttf?url'
 import type { Belt, Catalog } from './model'
+import type { PaperFormat } from './pdf'
 
 async function loadFont(url: string): Promise<string> {
   const response = await fetch(url)
@@ -26,10 +27,10 @@ export function preparePdf(): ReturnType<typeof load> {
 }
 
 /** Offers the PDF to the user: phones get the share sheet with printing and saving, computers a download. */
-export async function exportRequirements(catalog: Catalog, belt: Belt, onlyNew: boolean): Promise<void> {
+export async function exportRequirements(catalog: Catalog, belt: Belt, onlyNew: boolean, format: PaperFormat): Promise<void> {
   const { pdf, fonts } = await preparePdf()
-  const blob = pdf.requirementsPdf(catalog, belt, fonts, { onlyNew, date: new Date() }).output('blob')
-  const file = new File([blob], pdf.pdfFileName(belt), { type: 'application/pdf' })
+  const blob = pdf.requirementsPdf(catalog, belt, fonts, { format, onlyNew, date: new Date() }).output('blob')
+  const file = new File([blob], pdf.pdfFileName(belt, format), { type: 'application/pdf' })
   // An app on the iPhone's home screen can get stuck on a downloaded file, see https://bugs.webkit.org/show_bug.cgi?id=290847.
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try {
