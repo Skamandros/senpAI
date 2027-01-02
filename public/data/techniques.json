@@ -315,7 +315,7 @@
       "name": "Kobushi No Ude Tate Fuse",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 1
+      "seconds": 1.5
     },
     {
       "id": "6526143e-74a6-48fe-b0d8-2df58313ba48",
@@ -329,7 +329,7 @@
       "name": "Mae Geri No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 1
+      "seconds": 1.5
     },
     {
       "id": "9b6ceb2c-53af-4af2-acf0-06a3e6522426",
@@ -351,7 +351,7 @@
       "name": "Fukin No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "7kyu",
-      "seconds": 1
+      "seconds": 2
     },
     {
       "id": "87290d7c-56b1-45f2-b7fc-7d66e450edda",
@@ -386,7 +386,7 @@
       "name": "Yoko Hiza Age No Undo",
       "categoryId": "8cb49625-8686-4789-b476-73ec4f7eab12",
       "beltId": "f5bb6c5e-7192-4a14-bd6d-0eac8f3a9123",
-      "seconds": 0.5
+      "seconds": 1.5
     },
     {
       "id": "ca43f082-6d5f-4bde-afdc-4b3738c7b57e",
