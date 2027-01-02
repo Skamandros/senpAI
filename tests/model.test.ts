@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import data from '../public/data/techniques.json'
 import { decodeBase64, encodeBase64 } from '../src/github'
-import { japanesePhrases } from '../src/phrases'
+import { japanesePhrases, recordingList } from '../src/phrases'
 import { japaneseNumber, romajiToKana } from '../src/japanese'
 import { dragTarget } from '../src/reorder'
 import { beltBackground, catalogProblems, eligibleTechniques, moveTechnique, pickOrder, possibleBaseCategories, possibleBases, unlink, upgradeCatalog, type Catalog, type Technique } from '../src/model'
@@ -153,4 +153,12 @@ test('a category can only build on one that does not build on it', () => {
   expect(check('missing')).toHaveLength(1)
   expect(check(a.id)).toHaveLength(1)
   expect(check(b.id, a.id)).toHaveLength(2)
+})
+
+test('hints are recorded once, and an empty one is reported', () => {
+  const [first, second, ...rest] = catalog.techniques
+  const withHints = (hints: string[]): Catalog => ({ ...catalog, techniques: [{ ...first, hints }, { ...second, hints: ['Hüfte tief.'] }, ...rest.map((t) => ({ ...t, hints: undefined }))] })
+  expect(catalogProblems(withHints(['Hüfte  tief.\n', 'Atme aus.']))).toEqual([])
+  expect(recordingList(withHints(['Hüfte  tief.\n', 'Atme aus.'])).hints).toEqual(['Hüfte tief.', 'Atme aus.'])
+  expect(catalogProblems(withHints([' ']))).toEqual([`${first.name}: Ein Tipp ist leer.`])
 })

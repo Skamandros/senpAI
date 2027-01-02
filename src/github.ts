@@ -2,6 +2,9 @@ import { upgradeCatalog, type Catalog } from './model'
 
 export const REPOSITORY: string = import.meta.env.VITE_REPOSITORY || 'Skamandros/senpAI'
 const BRANCH = 'main'
+/** On the development server, the technique management edits the file in the working copy instead, see vite.config.ts. */
+export const LOCAL = import.meta.env.DEV
+const LOCAL_FILE = './data/techniques.json'
 const FILE = `https://api.github.com/repos/${REPOSITORY}/contents/public/data/techniques.json`
 
 export const NEW_TOKEN_URL = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
@@ -55,12 +58,21 @@ export function decodeBase64(base64: string): string {
 
 /** Reads from GitHub instead of the website, which lags behind by the time of a deployment. */
 export async function loadFromGitHub(token: string): Promise<StoredCatalog> {
+  if (LOCAL) {
+    const response = await fetch(LOCAL_FILE, { cache: 'no-store' })
+    return { sha: 'local', catalog: upgradeCatalog(await response.json()) as Catalog }
+  }
   const file = await request(token, `${FILE}?ref=${BRANCH}`)
   return { sha: file.sha, catalog: upgradeCatalog(JSON.parse(decodeBase64(file.content))) as Catalog }
 }
 
 /** Commits the catalog, which triggers a deployment. Returns the new version of the file. */
 export async function saveToGitHub(token: string, { sha, catalog }: StoredCatalog): Promise<string> {
+  if (LOCAL) {
+    const response = await fetch(LOCAL_FILE, { method: 'PUT', body: JSON.stringify(catalog, null, 2) + '\n' })
+    if (!response.ok) throw new GitHubError(response.status, 'Die Datei konnte nicht gespeichert werden.')
+    return sha
+  }
   const result = await request(token, FILE, {
     method: 'PUT',
     body: JSON.stringify({

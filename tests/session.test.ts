@@ -367,3 +367,32 @@ test('a target time gives techniques of any length about the same time, at any s
   expect(await run({ seconds: 1, direction: 'twoSided' })).toEqual([14, 30])
   expect((await run({ seconds: 40 }))[0]).toBe(1)
 })
+
+test('gives a different hint before each set until none is left', async () => {
+  const hints = ['Tipp 1', 'Tipp 2', 'Tipp 3']
+  const options = { durationMs: 120_000, repeatProbability: 0.9, techniques: [technique('A', { hints })] }
+  const { session, spoken } = setup({ ...options, hints: true, random: () => 0.5 })
+  await session.run()
+  const given = spoken.filter((s) => hints.includes(s))
+  expect([...given].sort()).toEqual(hints)
+  expect(spoken.slice(0, 5)).toEqual([START, YOI, 'A', given[0], 'いち'])
+  const second = spoken.indexOf('もういっかい')
+  expect(spoken.slice(second, second + 3)).toEqual(['もういっかい', given[1], 'いち'])
+  // The fourth set has no hint any more.
+  expect(spoken.filter((s) => s === 'もういっかい').length).toBeGreaterThan(3)
+
+  const without = setup(options)
+  await without.session.run()
+  expect(without.spoken).not.toContain('Tipp 1')
+})
+
+test('a program gives hints, and its schedule includes them', async () => {
+  const program: Block[] = [{ category, techniques: [technique('A', { hints: ['Tipp'] }), technique('B')] }]
+  const plain = await planSchedule({ program }, () => 500)
+  const schedule = await planSchedule({ program, hints: true }, () => 500)
+  expect(schedule.totalMs - plain.totalMs).toBe(1200)
+  const { session, spoken, now } = setup({ program, schedule, hints: true })
+  await session.run()
+  expect(spoken.filter((s) => s === 'Tipp')).toHaveLength(1)
+  expect(now()).toBe(schedule.totalMs)
+})

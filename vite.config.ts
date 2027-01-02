@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { text } from 'node:stream/consumers'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -18,7 +21,27 @@ const contentSecurityPolicy: Plugin = {
   ],
 }
 
+/** Lets the technique management save to the working copy, so that trying something out never changes the live site. */
+const localTechniques: Plugin = {
+  name: 'local-techniques',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use('/data/techniques.json', (request, response, next) => {
+      if (request.method !== 'PUT') return next()
+      text(request)
+        .then((json) => writeFile('public/data/techniques.json', json))
+        .then(() => response.end(), next)
+    })
+  },
+}
+
 export default defineConfig({
   base: './', // works under https://<user>.github.io/<repo>/ as well as at a domain root
-  plugins: [react(), contentSecurityPolicy],
+  plugins: [react(), contentSecurityPolicy, localTechniques],
+  server: {
+    // Recording needs Linux. Without own recordings, the development server uses those of the live site.
+    proxy: existsSync('public/voice/index.json')
+      ? undefined
+      : { '/voice': { target: 'https://skamandros.github.io', changeOrigin: true, rewrite: (path) => `/senpAI${path}` } },
+  },
 })

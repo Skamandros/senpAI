@@ -16,7 +16,7 @@ export interface Clock {
   tickMs?: number
 }
 
-export type Phase = 'start' | 'category' | 'yoi' | 'ready' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'otagainirei' | 'kamae' | 'rest' | 'break' | 'done'
+export type Phase = 'start' | 'category' | 'yoi' | 'ready' | 'hint' | 'work' | 'mawate' | 'kotai' | 'side' | 'partner' | 'kiotsuke' | 'rei' | 'otagainirei' | 'kamae' | 'rest' | 'break' | 'done'
 
 export interface Attack {
   partner: 'A' | 'B'
@@ -34,6 +34,8 @@ export interface SessionState {
   attack?: Attack
   /** Current repetition, 0 before the first one. */
   count: number
+  /** The advice for this set, in the phase 'hint'. */
+  hint?: string
 }
 
 export interface LogEntry {
@@ -46,6 +48,8 @@ interface CommonOptions {
   pace?: number
   /** Breathing breaks. They count towards the duration of the session. */
   breaks?: { everyMs: number; lengthMs: number }
+  /** Gives a random hint before each set, as long as the technique has one left. */
+  hints?: boolean
   speaker: Speaker
   onChange?: (state: SessionState) => void
   clock?: Clock
@@ -89,6 +93,11 @@ const ja = (text: string, fallback: string): Phrase => ({ lang: 'ja', text, fall
 /** Techniques and categories are announced by their name. */
 export function namePhrase(t: { name: string; spoken?: string }): Phrase {
   return ja(t.spoken?.trim() || romajiToKana(t.name), t.name)
+}
+
+/** Line breaks and extra spaces do not change how a hint sounds. */
+export function hintPhrase(hint: string): Phrase {
+  return de(hint.trim().replace(/\s+/g, ' '))
 }
 
 export const HAJIME = ja('はじめ', 'Hadschime')
@@ -164,6 +173,8 @@ const REST_MS = 4000
 const SHORT_MS = 1500
 /** A break is only worth it if at least this much time is left for training after it. */
 export const MIN_AFTER_BREAK_MS = 30_000
+/** Between the announcement and a hint. */
+const HINT_MS = 700
 const TICK_MS = 50
 /** Below this time per repetition, numbers are spoken in a shorter form. */
 const FAST_BELOW_SECONDS = 1
@@ -420,6 +431,7 @@ export class TrainingSession {
     this.update({ phase: 'ready', technique })
     await this.say(namePhrase(technique))
     const entry: LogEntry = { technique, sets: 0 }
+    const hints = this.options.hints ? [...(technique.hints ?? [])] : []
     for (let set = 1; ; set++) {
       if (set > 1) {
         this.update({ phase: 'rest', count: 0 })
@@ -427,11 +439,19 @@ export class TrainingSession {
         this.update({ phase: 'ready', set, side: 1, attack })
         await this.say(AGAIN)
       }
+      if (hints.length > 0) await this.giveHint(hints.splice(Math.floor(this.random() * hints.length), 1)[0])
       await this.wait(this.category.pauseSeconds * 1000)
       await this.performSet(technique)
       if (entry.sets++ === 0) this.log.push(entry)
       if (this.timeUp() || this.breakDue() || this.random() >= repeatProbability) return
     }
+  }
+
+  /** The hint stays on the screen while everyone gets ready. */
+  private async giveHint(hint: string): Promise<void> {
+    await this.wait(HINT_MS)
+    this.update({ phase: 'hint', hint })
+    await this.say(hintPhrase(hint))
   }
 
   private async performSet(technique: Technique): Promise<void> {
@@ -532,7 +552,7 @@ export class TrainingSession {
 
 /** Plays through a program on simulated time, so that the result always matches the real flow. */
 export async function planSchedule(
-  { program, pace, breaks }: Pick<ProgramOptions, 'program' | 'pace' | 'breaks'>,
+  { program, pace, breaks, hints }: Pick<ProgramOptions, 'program' | 'pace' | 'breaks' | 'hints'>,
   lengthOf: (phrase: Phrase) => number,
 ): Promise<Schedule> {
   let now = 0
@@ -543,6 +563,9 @@ export async function planSchedule(
     program,
     pace,
     breaks,
+    hints,
+    // Which hints will be given is open, but the same choice each time keeps the result steady.
+    random: () => 0.5,
     schedule: { totalMs: 0, starts: [] },
     clock: { now: () => now, sleep: pass, tickMs: Infinity },
     speaker: { speak: (phrase) => pass(lengthOf(phrase)), cancel: () => {} },

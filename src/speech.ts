@@ -65,6 +65,8 @@ class DeviceSpeaker implements Speaker {
 
 /** Marks the short form of a number in the index of the recordings, see voice/generate.py. */
 const FAST = '#fast'
+/** Hints have a folder of their own, because they are only loaded when a training needs them. */
+const HINTS = './voice/hints/'
 
 // A very short silent WAV file.
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
@@ -95,18 +97,26 @@ class AppSpeaker implements Speaker {
       const index: Record<string, string> = await response.json()
       for (const [text, file] of Object.entries(index)) this.recordings.set(text, `./voice/${file}`)
       // Keep the sounds in memory, so that counting never waits for the network.
-      await Promise.all(
-        [...this.recordings].map(async ([text, url]) => {
-          const sound = await fetch(url)
-          if (!sound.ok) return
-          const blob = await sound.blob()
-          this.lengths.set(text, (blob.size / (url.endsWith('.wav') ? WAV_BYTES_PER_SECOND : MP3_BYTES_PER_SECOND)) * 1000)
-          this.recordings.set(text, URL.createObjectURL(blob))
-        }),
-      )
+      await Promise.all([...this.recordings].filter(([, url]) => !url.startsWith(HINTS)).map(([text]) => this.keep(text)))
     } catch {
       // Without recordings the device speaks as well as it can.
     }
+  }
+
+  private async keep(text: string): Promise<void> {
+    const url = this.recordings.get(text)
+    if (!url || url.startsWith('blob:')) return
+    const sound = await fetch(url)
+    if (!sound.ok) return
+    const blob = await sound.blob()
+    this.lengths.set(text, (blob.size / (url.endsWith('.wav') ? WAV_BYTES_PER_SECOND : MP3_BYTES_PER_SECOND)) * 1000)
+    this.recordings.set(text, URL.createObjectURL(blob))
+  }
+
+  /** Loads the recordings of hints. Until then, they are played over the network. */
+  async prepare(phrases: Phrase[]): Promise<void> {
+    await this.loaded
+    await Promise.allSettled(phrases.map((p) => this.keep(p.text)))
   }
 
   hasRecordings(): boolean {
@@ -132,11 +142,11 @@ class AppSpeaker implements Speaker {
   async speak(phrase: Phrase): Promise<void> {
     const fast = phrase.lang === 'ja' && phrase.fast ? this.recordings.get(phrase.text + FAST) : undefined
     const url = fast ?? this.recordings.get(phrase.text)
-    if (!url || !(await this.play(url))) await this.device.speak(phrase)
+    if (!url || !(await this.play(url, this.lengthOf(phrase)))) await this.device.speak(phrase)
   }
 
   /** Resolves to false if the recording could not be played. */
-  private play(url: string): Promise<boolean> {
+  private play(url: string, lengthMs: number): Promise<boolean> {
     this.cancel()
     return new Promise((resolve) => {
       const { audio } = this
@@ -150,7 +160,7 @@ class AppSpeaker implements Speaker {
         this.finish = undefined
         resolve(played)
       }
-      const timer = setTimeout(() => done(true), 8000)
+      const timer = setTimeout(() => done(true), lengthMs * 1.5 + 6000)
       this.finish = () => done(true)
       audio.onended = () => done(true)
       audio.onerror = () => done(false)
