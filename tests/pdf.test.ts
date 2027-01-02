@@ -43,6 +43,18 @@ test('a heading stays in one column with its first subheading and line', () => {
   expect(arrange(items, 0, 0, 20).map((p) => p.column)).toEqual([0, 0, 0, 1, 1, 1])
 })
 
+test('a heading is repeated where its content continues on another page', () => {
+  const item = { height: 4, draw: () => {} }
+  const continued = { ...item }
+  const heading = { ...item, isHeading: true, continued }
+  // Three lines per column. The step to the second column needs no heading, the one to the second page does.
+  const places = arrange([heading, ...Array(7).fill(item)], 0, 0, 10)
+  expect(places.map((p) => p.column)).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2])
+  expect(places.findIndex((p) => p.item === continued)).toBe(6)
+  // A new category at the top of a page has its own heading.
+  expect(arrange([heading, ...Array(5).fill(item), heading, item], 0, 0, 10).some((p) => p.item === continued)).toBe(false)
+})
+
 test('long technique names break after a comma if possible', () => {
   const lines = (name: string) => wrapName(name, (text) => text.length, 30)
   expect(lines('Jodan Uke, Chudan Tsuki')).toEqual(['Jodan Uke, Chudan Tsuki'])

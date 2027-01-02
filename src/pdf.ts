@@ -19,9 +19,8 @@ export interface PdfOptions {
 
 // All lengths are in millimetres. The text has the same size on all paper.
 const PAPER = {
-  a4: { margin: 12, gap: 7, titleSize: 14, bullets: false },
-  // Many technique names wrap in the narrow columns. The bullets show where each one starts.
-  a5: { margin: 9, gap: 5, titleSize: 12, bullets: true },
+  a4: { margin: 12, gap: 7, titleSize: 14 },
+  a5: { margin: 9, gap: 5, titleSize: 12 },
 }
 const COLUMNS = 2
 const LINE = 3.7
@@ -31,6 +30,8 @@ const FONT = 'DejaVu'
 interface Item {
   height: number
   isHeading?: boolean
+  /** Of a heading: repeats it on the next page if its content continues there. */
+  continued?: Item
   /** Of the additional requirements. */
   isSubheading?: boolean
   /** `y` is the baseline of the first line. */
@@ -38,6 +39,7 @@ interface Item {
 }
 
 interface Place {
+  item: Item
   /** Counts on over all pages. */
   column: number
   y: number
@@ -48,7 +50,13 @@ export function arrange(items: Item[], top: number, nextTop: number, bottom: num
   let column = 0
   let start = top
   let y = top
-  return items.map((item, i) => {
+  let heading: Item | undefined
+  const places: Place[] = []
+  const place = (item: Item) => {
+    places.push({ item, column, y })
+    y += item.height
+  }
+  items.forEach((item, i) => {
     if (item.isHeading && y > start) y += 2.5
     if (item.isSubheading && !items[i - 1].isHeading && y > start) y += 1
     // A heading never stands alone at the end of a column, not even together with its first subheading.
@@ -58,11 +66,12 @@ export function arrange(items: Item[], top: number, nextTop: number, bottom: num
       column += 1
       if (column === COLUMNS) start = nextTop
       y = start
+      if (column % COLUMNS === 0 && !item.isHeading && heading?.continued) place(heading.continued)
     }
-    const place = { column, y }
-    y += item.height
-    return place
+    if (item.isHeading) heading = item
+    place(item)
   })
+  return places
 }
 
 /** Breaks a technique name into lines, after a comma where possible, so that the parts of a combination stay whole. */
@@ -84,7 +93,7 @@ export function wrapName(name: string, measure: (text: string) => number, width:
 
 /** The exam requirements of one belt for printing: black on white, in two columns. */
 export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, { format, onlyNew, date }: PdfOptions): jsPDF {
-  const { margin, gap, titleSize, bullets } = PAPER[format]
+  const { margin, gap, titleSize } = PAPER[format]
   const doc = new jsPDF({ format, compress: true })
   doc.addFileToVFS('regular.ttf', fonts.regular)
   doc.addFont('regular.ttf', FONT, 'normal')
@@ -128,12 +137,13 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
     doc.setTextColor(255).text('NEU', right - 4.5, y - 0.3, { align: 'center' }).setTextColor(0)
   }
 
-  const heading = (text: string, width: number, isNew = false): Item => {
+  const heading = (text: string, width: number, isNew = false, isContinued = false): Item => {
     setFont('bold', 10)
     const lines = wrap(text, width - (isNew ? 11 : 0))
     return {
       height: lines.length * LINE + 1.6,
       isHeading: true,
+      continued: isContinued ? undefined : heading(`${text} (Fortsetzung)`, width, false, true),
       draw: (x, y) => {
         setFont('bold', 10)
         lines.forEach((line, i) => doc.text(line, x, y + i * LINE))
@@ -161,13 +171,13 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
       const sinceWidth = since ? doc.getTextWidth(since) + 2 : 0
       setFont(since ? 'normal' : 'bold')
       const width = columnWidth - 3.5 - sinceWidth
-      const lines = bullets ? wrapName(technique.name.trim(), (text) => doc.getTextWidth(text), width) : wrap(technique.name.trim(), width)
+      const lines = wrapName(technique.name.trim(), (text) => doc.getTextWidth(text), width)
       items.push({
         height: lines.length * LINE,
         draw: (x, y) => {
           if (!since) square(x, y)
           setFont(since ? 'normal' : 'bold')
-          if (since && bullets) bullet(x, y)
+          if (since) bullet(x, y)
           lines.forEach((line, i) => doc.text(line, x + 3.5, y + i * LINE))
           if (!since) return
           setFont('normal', 7)
@@ -209,11 +219,11 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
     }
   }
   const firstPage = doc.getNumberOfPages()
-  places.forEach(({ column, y }, i) => {
+  places.forEach(({ item, column, y }) => {
     const page = firstPage + Math.floor(column / COLUMNS)
     while (doc.getNumberOfPages() < page) doc.addPage()
     doc.setPage(page)
-    items[i].draw(margin + (column % COLUMNS) * (columnWidth + gap), y)
+    item.draw(margin + (column % COLUMNS) * (columnWidth + gap), y)
   })
 
   const pages = doc.getNumberOfPages()
