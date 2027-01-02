@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { Catalog, Technique } from '../src/model'
-import { arrange, pdfFileName, requirementsPdf, wrapName, type PaperFormat } from '../src/pdf'
+import { arrange, leftMargin, pdfFileName, requirementsPdf, wrapName, type PaperFormat } from '../src/pdf'
 
 const font = (name: string): string => readFileSync(`src/fonts/${name}.ttf`, 'base64')
 const fonts = { regular: font('DejaVuSansCondensed'), bold: font('DejaVuSansCondensed-Bold') }
@@ -53,6 +53,10 @@ test('a heading is repeated where its content continues on another page', () => 
   expect(places.findIndex((p) => p.item === continued)).toBe(6)
   // A new category at the top of a page has its own heading.
   expect(arrange([heading, ...Array(5).fill(item), heading, item], 0, 0, 10).some((p) => p.item === continued)).toBe(false)
+})
+
+test('the space for the holes is on the same edge of the sheet on both sides', () => {
+  expect([1, 2, 3].map((page) => leftMargin(page, 8))).toEqual([18, 8, 18])
 })
 
 test('long technique names break after a comma if possible', () => {

@@ -20,8 +20,10 @@ export interface PdfOptions {
 // All lengths are in millimetres. The text has the same size on all paper.
 const PAPER = {
   a4: { margin: 12, gap: 7, titleSize: 14 },
-  a5: { margin: 9, gap: 5, titleSize: 12 },
+  a5: { margin: 8, gap: 4, titleSize: 12 },
 }
+/** The margin for filing. Holes from a punch reach about 15 mm into the page. */
+const BINDING = 18
 const COLUMNS = 2
 const LINE = 3.7
 const SIZE = 9
@@ -74,6 +76,9 @@ export function arrange(items: Item[], top: number, nextTop: number, bottom: num
   return places
 }
 
+/** For printing on both sides: the holes are on the left of odd pages and on the right of even ones. */
+export const leftMargin = (page: number, margin: number): number => (page % 2 ? BINDING : margin)
+
 /** Breaks a technique name into lines, after a comma where possible, so that the parts of a combination stay whole. */
 export function wrapName(name: string, measure: (text: string) => number, width: number): string[] {
   const lines: string[] = []
@@ -104,7 +109,8 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
 
   const pageWidth = doc.internal.pageSize.getWidth()
   const bottom = doc.internal.pageSize.getHeight() - margin - LINE
-  const fullWidth = pageWidth - 2 * margin
+  const fullWidth = pageWidth - BINDING - margin
+  const left = (page: number) => leftMargin(page, margin)
   const columnWidth = (fullWidth - gap * (COLUMNS - 1)) / COLUMNS
   const setFont = (style: 'normal' | 'bold', size = SIZE) => doc.setFont(FONT, style).setFontSize(size)
   const wrap = (text: string, width: number): string[] => doc.splitTextToSize(text.normalize('NFC'), width)
@@ -116,16 +122,16 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
 
   let y = margin + 4
   setFont('bold', titleSize)
-  for (const line of wrap(`Prüfungsanforderungen ${belt.name}`, fullWidth - 32)) {
-    doc.text(line, margin, y)
+  for (const line of wrap(`Prüfungsanforderungen ${belt.name}`, fullWidth - 26)) {
+    doc.text(line, left(1), y)
     y += 6
   }
   setFont('normal', 8)
   doc.text(`Stand: ${date.toLocaleDateString('de-DE')}`, pageWidth - margin, margin + 4, { align: 'right' })
-  square(margin, y - 0.5)
+  square(left(1), y - 0.5)
   const legend = onlyNew ? 'Nur neue Techniken für diesen Gürtel' : 'Neu für diesen Gürtel. Bei den anderen steht, seit wann sie dazugehören.'
   for (const line of wrap(legend, fullWidth - 3.5)) {
-    doc.text(line, margin + 3.5, y - 0.5)
+    doc.text(line, left(1) + 3.5, y - 0.5)
     y += LINE
   }
   y += 6 - LINE
@@ -217,19 +223,22 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
       if (!isOnePage(shorter)) break
       places = shorter
     }
+  } else {
+    // The page number takes the place of the last lines, because many printers cannot print below them.
+    places = arrange(items, y, margin + 4, bottom - 1.7 * LINE)
   }
   const firstPage = doc.getNumberOfPages()
   places.forEach(({ item, column, y }) => {
     const page = firstPage + Math.floor(column / COLUMNS)
     while (doc.getNumberOfPages() < page) doc.addPage()
     doc.setPage(page)
-    item.draw(margin + (column % COLUMNS) * (columnWidth + gap), y)
+    item.draw(left(page) + (column % COLUMNS) * (columnWidth + gap), y)
   })
 
   const pages = doc.getNumberOfPages()
   setFont('normal', 7)
   for (let page = 1; pages > 1 && page <= pages; page++) {
-    doc.setPage(page).text(`${belt.name} · Seite ${page} von ${pages}`, pageWidth / 2, bottom + LINE + 4, { align: 'center' })
+    doc.setPage(page).text(`${belt.name} · Seite ${page} von ${pages}`, left(page) + fullWidth / 2, bottom, { align: 'center' })
   }
   return doc
 }
