@@ -19,9 +19,9 @@ export interface PdfOptions {
 
 // All lengths are in millimetres. The text has the same size on all paper.
 const PAPER = {
-  a4: { margin: 12, gap: 7, titleSize: 14, wrapIndent: 0 },
-  // Many technique names wrap in the narrow columns. The indent shows where the next one starts.
-  a5: { margin: 9, gap: 5, titleSize: 12, wrapIndent: 4 },
+  a4: { margin: 12, gap: 7, titleSize: 14, bullets: false },
+  // Many technique names wrap in the narrow columns. The bullets show where each one starts.
+  a5: { margin: 9, gap: 5, titleSize: 12, bullets: true },
 }
 const COLUMNS = 2
 const LINE = 3.7
@@ -66,11 +66,10 @@ export function arrange(items: Item[], top: number, nextTop: number, bottom: num
 }
 
 /** Breaks a technique name into lines, after a comma where possible, so that the parts of a combination stay whole. */
-export function wrapName(name: string, measure: (text: string) => number, firstWidth: number, nextWidth: number): string[] {
+export function wrapName(name: string, measure: (text: string) => number, width: number): string[] {
   const lines: string[] = []
   let words = name.normalize('NFC').split(/\s+/)
   while (words.length > 0) {
-    const width = lines.length ? nextWidth : firstWidth
     let count = words.length
     while (count > 1 && measure(words.slice(0, count).join(' ')) > width) count--
     if (count < words.length) {
@@ -85,7 +84,7 @@ export function wrapName(name: string, measure: (text: string) => number, firstW
 
 /** The exam requirements of one belt for printing: black on white, in two columns. */
 export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, { format, onlyNew, date }: PdfOptions): jsPDF {
-  const { margin, gap, titleSize, wrapIndent } = PAPER[format]
+  const { margin, gap, titleSize, bullets } = PAPER[format]
   const doc = new jsPDF({ format, compress: true })
   doc.addFileToVFS('regular.ttf', fonts.regular)
   doc.addFont('regular.ttf', FONT, 'normal')
@@ -104,6 +103,7 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
   /** Text colours are fill colours in PDF, so every shape sets its own again. */
   const box = (x: number, y: number, width: number, height: number) => doc.setFillColor('#000000').rect(x, y, width, height, 'F')
   const square = (x: number, y: number) => box(x, y - 2.4, 2, 2)
+  const bullet = (x: number, y: number) => doc.text('•', x + 0.4, y)
 
   let y = margin + 4
   setFont('bold', titleSize)
@@ -161,13 +161,14 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
       const sinceWidth = since ? doc.getTextWidth(since) + 2 : 0
       setFont(since ? 'normal' : 'bold')
       const width = columnWidth - 3.5 - sinceWidth
-      const lines = wrapIndent ? wrapName(technique.name.trim(), (text) => doc.getTextWidth(text), width, width - wrapIndent) : wrap(technique.name.trim(), width)
+      const lines = bullets ? wrapName(technique.name.trim(), (text) => doc.getTextWidth(text), width) : wrap(technique.name.trim(), width)
       items.push({
         height: lines.length * LINE,
         draw: (x, y) => {
           if (!since) square(x, y)
           setFont(since ? 'normal' : 'bold')
-          lines.forEach((line, i) => doc.text(line, x + 3.5 + (i ? wrapIndent : 0), y + i * LINE))
+          if (since && bullets) bullet(x, y)
+          lines.forEach((line, i) => doc.text(line, x + 3.5, y + i * LINE))
           if (!since) return
           setFont('normal', 7)
           doc.text(since, x + columnWidth, y, { align: 'right' })
@@ -191,7 +192,7 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
         if (isNew && kind === 'item') square(x, y)
         else if (isNew) newLabel(x + columnWidth, y)
         setFont(style)
-        if (kind === 'item' && !isNew) doc.text('•', x + 0.4, y)
+        if (kind === 'item' && !isNew) bullet(x, y)
         lines.forEach((line, i) => doc.text(line, x + indent, y + i * LINE))
       },
     })

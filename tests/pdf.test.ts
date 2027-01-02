@@ -44,7 +44,7 @@ test('a heading stays in one column with its first subheading and line', () => {
 })
 
 test('long technique names break after a comma if possible', () => {
-  const lines = (name: string) => wrapName(name, (text) => text.length, 30, 26)
+  const lines = (name: string) => wrapName(name, (text) => text.length, 30)
   expect(lines('Jodan Uke, Chudan Tsuki')).toEqual(['Jodan Uke, Chudan Tsuki'])
   expect(lines('Migi Jodan Tsuki, Hidari Chudan Tsuki')).toEqual(['Migi Jodan Tsuki,', 'Hidari Chudan Tsuki'])
   expect(lines('Jodan Uke, Chudan Uke, Uraken, Gedan Barai, Chudan Tsuki')).toEqual(['Jodan Uke, Chudan Uke, Uraken,', 'Gedan Barai, Chudan Tsuki'])
