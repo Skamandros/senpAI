@@ -65,6 +65,7 @@ input[type='color'] { width: 48px; height: 48px; padding: 4px; border: 1px solid
 .quiet { justify-self: center; padding: 0.5rem; color: var(--muted); }
 .credit { justify-self: center; color: var(--muted); font-size: 0.85rem; }
 .voice { display: grid; gap: 0.5rem; }
+.paper { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 
 .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .choices + .hint { margin-top: 0.5rem; }

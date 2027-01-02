@@ -9,14 +9,19 @@ export interface PdfFonts {
   bold: string
 }
 
+export type PaperFormat = 'a4' | 'a5'
+
 export interface PdfOptions {
+  format: PaperFormat
   onlyNew: boolean
   date: Date
 }
 
-// All lengths are in millimetres, on A4.
-const MARGIN = 12
-const GAP = 7
+// All lengths are in millimetres. The text has the same size on all paper.
+const PAPER = {
+  a4: { margin: 12, gap: 7, titleSize: 14 },
+  a5: { margin: 9, gap: 5, titleSize: 12 },
+}
 const COLUMNS = 2
 const LINE = 3.7
 const SIZE = 9
@@ -25,6 +30,8 @@ const FONT = 'DejaVu'
 interface Item {
   height: number
   isHeading?: boolean
+  /** Of a heading: repeats it on the next page if its content continues there. */
+  continued?: Item
   /** Of the additional requirements. */
   isSubheading?: boolean
   /** `y` is the baseline of the first line. */
@@ -32,35 +39,62 @@ interface Item {
 }
 
 interface Place {
+  item: Item
   /** Counts on over all pages. */
   column: number
   y: number
 }
 
-/** Fills one column after the other. The first page starts at `top`, below its title. */
-function arrange(items: Item[], top: number, bottom: number): Place[] {
+/** Fills one column after the other. The first page starts at `top`, below its title, the others at `nextTop`. */
+export function arrange(items: Item[], top: number, nextTop: number, bottom: number): Place[] {
   let column = 0
   let start = top
   let y = top
-  return items.map((item, i) => {
+  let heading: Item | undefined
+  const places: Place[] = []
+  const place = (item: Item) => {
+    places.push({ item, column, y })
+    y += item.height
+  }
+  items.forEach((item, i) => {
     if (item.isHeading && y > start) y += 2.5
     if (item.isSubheading && !items[i - 1].isHeading && y > start) y += 1
-    // A heading never stands alone at the end of a column.
-    const needed = item.height + (item.isHeading || item.isSubheading ? (items[i + 1]?.height ?? 0) : 0)
+    // A heading never stands alone at the end of a column, not even together with its first subheading.
+    let needed = item.height
+    for (let next = i + 1; next < items.length && (items[next - 1].isHeading || items[next - 1].isSubheading); next++) needed += items[next].height
     if (y + needed - LINE > bottom && y > start) {
       column += 1
-      if (column === COLUMNS) start = MARGIN + 4
+      if (column === COLUMNS) start = nextTop
       y = start
+      if (column % COLUMNS === 0 && !item.isHeading && heading?.continued) place(heading.continued)
     }
-    const place = { column, y }
-    y += item.height
-    return place
+    if (item.isHeading) heading = item
+    place(item)
   })
+  return places
+}
+
+/** Breaks a technique name into lines, after a comma where possible, so that the parts of a combination stay whole. */
+export function wrapName(name: string, measure: (text: string) => number, width: number): string[] {
+  const lines: string[] = []
+  let words = name.normalize('NFC').split(/\s+/)
+  while (words.length > 0) {
+    let count = words.length
+    while (count > 1 && measure(words.slice(0, count).join(' ')) > width) count--
+    if (count < words.length) {
+      const atComma = words.slice(0, count).map((word) => word.endsWith(',')).lastIndexOf(true) + 1
+      count = atComma || count
+    }
+    lines.push(words.slice(0, count).join(' '))
+    words = words.slice(count)
+  }
+  return lines
 }
 
 /** The exam requirements of one belt for printing: black on white, in two columns. */
-export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, { onlyNew, date }: PdfOptions): jsPDF {
-  const doc = new jsPDF({ format: 'a4', compress: true })
+export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, { format, onlyNew, date }: PdfOptions): jsPDF {
+  const { margin, gap, titleSize } = PAPER[format]
+  const doc = new jsPDF({ format, compress: true })
   doc.addFileToVFS('regular.ttf', fonts.regular)
   doc.addFont('regular.ttf', FONT, 'normal')
   doc.addFileToVFS('bold.ttf', fonts.bold)
@@ -69,27 +103,32 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
   doc.setLineWidth(0.2)
 
   const pageWidth = doc.internal.pageSize.getWidth()
-  const bottom = doc.internal.pageSize.getHeight() - MARGIN - LINE
-  const fullWidth = pageWidth - 2 * MARGIN
-  const columnWidth = (fullWidth - GAP * (COLUMNS - 1)) / COLUMNS
+  const bottom = doc.internal.pageSize.getHeight() - margin - LINE
+  const fullWidth = pageWidth - 2 * margin
+  const columnWidth = (fullWidth - gap * (COLUMNS - 1)) / COLUMNS
   const setFont = (style: 'normal' | 'bold', size = SIZE) => doc.setFont(FONT, style).setFontSize(size)
   const wrap = (text: string, width: number): string[] => doc.splitTextToSize(text.normalize('NFC'), width)
 
   /** Text colours are fill colours in PDF, so every shape sets its own again. */
   const box = (x: number, y: number, width: number, height: number) => doc.setFillColor('#000000').rect(x, y, width, height, 'F')
   const square = (x: number, y: number) => box(x, y - 2.4, 2, 2)
+  const bullet = (x: number, y: number) => doc.text('•', x + 0.4, y)
 
-  let y = MARGIN + 4
-  setFont('bold', 14)
+  let y = margin + 4
+  setFont('bold', titleSize)
   for (const line of wrap(`Prüfungsanforderungen ${belt.name}`, fullWidth - 32)) {
-    doc.text(line, MARGIN, y)
+    doc.text(line, margin, y)
     y += 6
   }
   setFont('normal', 8)
-  doc.text(`Stand: ${date.toLocaleDateString('de-DE')}`, pageWidth - MARGIN, MARGIN + 4, { align: 'right' })
-  square(MARGIN, y - 0.5)
-  doc.text(onlyNew ? 'Nur neue Techniken für diesen Gürtel' : 'Neu für diesen Gürtel. Bei den anderen steht, seit wann sie dazugehören.', MARGIN + 3.5, y - 0.5)
-  y += 6
+  doc.text(`Stand: ${date.toLocaleDateString('de-DE')}`, pageWidth - margin, margin + 4, { align: 'right' })
+  square(margin, y - 0.5)
+  const legend = onlyNew ? 'Nur neue Techniken für diesen Gürtel' : 'Neu für diesen Gürtel. Bei den anderen steht, seit wann sie dazugehören.'
+  for (const line of wrap(legend, fullWidth - 3.5)) {
+    doc.text(line, margin + 3.5, y - 0.5)
+    y += LINE
+  }
+  y += 6 - LINE
 
   /** White on black, ending at `right`. */
   const newLabel = (right: number, y: number) => {
@@ -98,12 +137,13 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
     doc.setTextColor(255).text('NEU', right - 4.5, y - 0.3, { align: 'center' }).setTextColor(0)
   }
 
-  const heading = (text: string, width: number, isNew = false): Item => {
+  const heading = (text: string, width: number, isNew = false, isContinued = false): Item => {
     setFont('bold', 10)
     const lines = wrap(text, width - (isNew ? 11 : 0))
     return {
       height: lines.length * LINE + 1.6,
       isHeading: true,
+      continued: isContinued ? undefined : heading(`${text} (Fortsetzung)`, width, false, true),
       draw: (x, y) => {
         setFont('bold', 10)
         lines.forEach((line, i) => doc.text(line, x, y + i * LINE))
@@ -130,12 +170,14 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
       setFont('normal', 7)
       const sinceWidth = since ? doc.getTextWidth(since) + 2 : 0
       setFont(since ? 'normal' : 'bold')
-      const lines = wrap(technique.name.trim(), columnWidth - 3.5 - sinceWidth)
+      const width = columnWidth - 3.5 - sinceWidth
+      const lines = wrapName(technique.name.trim(), (text) => doc.getTextWidth(text), width)
       items.push({
         height: lines.length * LINE,
         draw: (x, y) => {
           if (!since) square(x, y)
           setFont(since ? 'normal' : 'bold')
+          if (since) bullet(x, y)
           lines.forEach((line, i) => doc.text(line, x + 3.5, y + i * LINE))
           if (!since) return
           setFont('normal', 7)
@@ -160,28 +202,28 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
         if (isNew && kind === 'item') square(x, y)
         else if (isNew) newLabel(x + columnWidth, y)
         setFont(style)
-        if (kind === 'item' && !isNew) doc.text('•', x + 0.4, y)
+        if (kind === 'item' && !isNew) bullet(x, y)
         lines.forEach((line, i) => doc.text(line, x + indent, y + i * LINE))
       },
     })
   }
 
-  let places = arrange(items, y, bottom)
+  let places = arrange(items, y, margin + 4, bottom)
   const isOnePage = (list: Place[]) => list.every((p) => p.column < COLUMNS)
   if (isOnePage(places)) {
     // Shorter columns, as long as everything still fits next to each other, so that they end at about the same height.
     for (let limit = bottom - LINE; limit > y + 4 * LINE; limit -= LINE) {
-      const shorter = arrange(items, y, limit)
+      const shorter = arrange(items, y, margin + 4, limit)
       if (!isOnePage(shorter)) break
       places = shorter
     }
   }
   const firstPage = doc.getNumberOfPages()
-  places.forEach(({ column, y }, i) => {
+  places.forEach(({ item, column, y }) => {
     const page = firstPage + Math.floor(column / COLUMNS)
     while (doc.getNumberOfPages() < page) doc.addPage()
     doc.setPage(page)
-    items[i].draw(MARGIN + (column % COLUMNS) * (columnWidth + GAP), y)
+    item.draw(margin + (column % COLUMNS) * (columnWidth + gap), y)
   })
 
   const pages = doc.getNumberOfPages()
@@ -192,12 +234,12 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
   return doc
 }
 
-/** For example "Pruefungsanforderungen-7-Kyu-Orange.pdf". */
-export function pdfFileName(belt: Belt): string {
+/** For example "Pruefungsanforderungen-7-Kyu-Orange.pdf", or "...-Orange-A5.pdf". */
+export function pdfFileName(belt: Belt, format: PaperFormat): string {
   const ascii: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' }
   const name = belt.name
     .replace(/[äöüÄÖÜß]/g, (c) => ascii[c])
     .replace(/[^a-z0-9]+/gi, '-')
     .replace(/^-|-$/g, '')
-  return `Pruefungsanforderungen${name && `-${name}`}.pdf`
+  return `Pruefungsanforderungen${name && `-${name}`}${format === 'a4' ? '' : `-${format.toUpperCase()}`}.pdf`
 }

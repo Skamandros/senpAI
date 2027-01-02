@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BeltPicker } from './BeltPicker'
 import { exportRequirements, preparePdf } from './exportPdf'
+import type { PaperFormat } from './pdf'
 import { beltBackground, type Belt, type Catalog, type Category, type Technique } from './model'
 import { examRequirements } from './examRequirements'
 import { RequirementsText } from './RequirementsText'
@@ -41,7 +42,7 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
             </p>
           </fieldset>
 
-          <PdfButton catalog={catalog} belt={belt} onlyNew={onlyNew && earlierCount > 0} />
+          <PdfButtons catalog={catalog} belt={belt} onlyNew={onlyNew && earlierCount > 0} />
 
           {earlierCount > 0 && (
             <fieldset>
@@ -85,23 +86,28 @@ export function Requirements({ catalog }: { catalog: Catalog }) {
   )
 }
 
-function PdfButton({ catalog, belt, onlyNew }: { catalog: Catalog; belt: Belt; onlyNew: boolean }) {
+function PdfButtons({ catalog, belt, onlyNew }: { catalog: Catalog; belt: Belt; onlyNew: boolean }) {
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   useEffect(() => {
-    preparePdf().catch(() => {}) // The button tries again.
+    preparePdf().catch(() => {}) // The buttons try again.
   }, [])
-  const create = () => {
+  const create = (format: PaperFormat) => {
     setState('busy')
-    exportRequirements(catalog, belt, onlyNew).then(
+    exportRequirements(catalog, belt, onlyNew, format).then(
       () => setState('idle'),
       () => setState('failed'),
     )
   }
   return (
     <div className="voice">
-      <button disabled={state === 'busy'} onClick={create}>
-        {onlyNew ? 'PDF zum Drucken (nur neue)' : 'PDF zum Drucken'}
-      </button>
+      <span id="pdf-label">{onlyNew ? 'PDF zum Drucken (nur neue)' : 'PDF zum Drucken'}</span>
+      <div className="paper" role="group" aria-labelledby="pdf-label">
+        {(['a4', 'a5'] as const).map((format) => (
+          <button key={format} disabled={state === 'busy'} onClick={() => create(format)}>
+            {format.toUpperCase()}
+          </button>
+        ))}
+      </div>
       {state === 'failed' && <p role="alert">Das PDF konnte nicht erstellt werden. Prüfe deine Internetverbindung.</p>}
     </div>
   )
