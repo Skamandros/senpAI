@@ -223,6 +223,9 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
       if (!isOnePage(shorter)) break
       places = shorter
     }
+  } else {
+    // The page number takes the place of the last lines, because many printers cannot print below them.
+    places = arrange(items, y, margin + 4, bottom - 1.7 * LINE)
   }
   const firstPage = doc.getNumberOfPages()
   places.forEach(({ item, column, y }) => {
@@ -235,7 +238,7 @@ export function requirementsPdf(catalog: Catalog, belt: Belt, fonts: PdfFonts, {
   const pages = doc.getNumberOfPages()
   setFont('normal', 7)
   for (let page = 1; pages > 1 && page <= pages; page++) {
-    doc.setPage(page).text(`${belt.name} · Seite ${page} von ${pages}`, left(page) + fullWidth / 2, bottom + LINE + 4, { align: 'center' })
+    doc.setPage(page).text(`${belt.name} · Seite ${page} von ${pages}`, left(page) + fullWidth / 2, bottom, { align: 'center' })
   }
   return doc
 }
