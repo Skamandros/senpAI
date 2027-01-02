@@ -22,7 +22,7 @@ Instead of one category, a training can go through all of them ("Prüfungsprogra
 
 For each belt, the page lists all techniques up to that belt by category and highlights techniques and categories that are new. Requirements besides the techniques, such as theory or fitness, are text per belt, entered in the technique management. Lines can start with `# ` for a subheading or `- ` for a list item, and `(neu)` at the end marks either as new for the belt. They apply to that belt only. An entry that only groups techniques can be left out of the page.
 
-The page also creates a compact black-and-white PDF for printing on A4 or A5. The text has the same size on both, so long requirements take more pages on A5 (`src/pdf.ts`, with [jsPDF](https://github.com/parallax/jsPDF)). It has its own font, a subset of DejaVu Sans Condensed for European languages, because the fonts built into PDF lack letters like "ū". Japanese script does not appear in it.
+The page also creates a compact black-and-white PDF for printing on A4 or A5. The text has the same size on both, so long requirements take more pages on A5. A wider margin leaves space for punched holes, on the left of odd pages and on the right of even ones, for printing on both sides (`src/pdf.ts`, with [jsPDF](https://github.com/parallax/jsPDF)). It has its own font, a subset of DejaVu Sans Condensed for European languages, because the fonts built into PDF lack letters like "ū". Japanese script does not appear in it.
 
 ### Techniques that build on each other
 
