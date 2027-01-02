@@ -74,6 +74,8 @@ export interface Technique {
   direction?: Direction
   /** The easier technique that this one replaces, for belts that include both. It has the same category and a lower belt. */
   buildsOn?: string
+  /** German advice. A session can speak a random one before each set. */
+  hints?: string[]
 }
 
 export interface Catalog {
@@ -326,6 +328,9 @@ export function catalogProblems(value: unknown): string[] {
     if (!isDirection(x.direction)) problems.push(`${label(x)}: Richtung ist ungültig.`)
     if (!inRange(x.seconds, 0.5, 600)) problems.push(`${label(x)}: Dauer ist ungültig.`)
     if (x.spoken !== undefined && typeof x.spoken !== 'string') problems.push(`${label(x)}: Aussprache ist ungültig.`)
+    if (x.hints !== undefined && !(Array.isArray(x.hints) && x.hints.every((h) => typeof h === 'string'))) {
+      problems.push(`${label(x)}: Tipps sind ungültig.`)
+    } else if (x.hints?.some((h) => !h.trim())) problems.push(`${label(x)}: Ein Tipp ist leer.`)
     if (!c.categories.some((y) => y.id === x.categoryId)) problems.push(`${label(x)}: Kategorie fehlt.`)
     if (!c.belts.some((y) => y.id === x.beltId)) problems.push(`${label(x)}: Gürtel fehlt.`)
     if (x.buildsOn === undefined) continue

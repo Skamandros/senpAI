@@ -4,6 +4,7 @@ import { directionOf, eligibleTechniques, MAX_REPEAT, PARTNER_ORDERS, type Catal
 import { buildProgram, drawProgram, type Program } from './program'
 import {
   MIN_AFTER_BREAK_MS,
+  hintPhrase,
   planSchedule,
   TrainingSession,
   VOICE_TEST,
@@ -35,6 +36,7 @@ interface Setup {
   speed: number
   breakEvery: number
   breakSeconds: number
+  hints: boolean
   /** Own choice per category. Categories without one use the value from the technique management. */
   repeat: Record<string, number>
 }
@@ -53,6 +55,7 @@ function initialSetup(catalog: Catalog): Setup {
     speed: savedSpeed >= MIN_SPEED && savedSpeed <= MAX_SPEED ? Math.round(savedSpeed) : MAX_SPEED,
     breakEvery: BREAK_INTERVALS.includes(saved?.breakEvery ?? -1) ? saved!.breakEvery! : 5,
     breakSeconds: BREAK_SECONDS.includes(saved?.breakSeconds ?? -1) ? saved!.breakSeconds! : 60,
+    hints: saved?.hints ?? false,
     repeat: saved?.repeat ?? {},
   }
 }
@@ -117,14 +120,21 @@ export function Training({ catalog }: { catalog: Catalog }) {
     }
   }, [])
 
-  const { mode, beltId, completeness, odd, speed, breakEvery, breakSeconds } = setup
+  const { mode, beltId, completeness, odd, speed, breakEvery, breakSeconds, hints } = setup
   const program = useMemo(() => buildProgram(catalog, { beltId, completeness, odd }, draw), [catalog, beltId, completeness, odd, draw])
   const timing = useMemo(
     () => ({
       pace: paceOf(speed),
       breaks: breakEvery > 0 ? { everyMs: breakEvery * 60_000, lengthMs: breakSeconds * 1000 } : undefined,
+      hints,
     }),
-    [speed, breakEvery, breakSeconds],
+    [speed, breakEvery, breakSeconds, hints],
+  )
+  const techniques = useMemo(() => eligibleTechniques(catalog, setup.categoryId, beltId), [catalog, setup.categoryId, beltId])
+  const chosen = useMemo(() => (mode === 'program' ? program.blocks.flatMap((b) => b.techniques) : techniques), [mode, program, techniques])
+  const prepared = useMemo(
+    () => (hints ? speaker.prepare(chosen.flatMap((t) => t.hints ?? []).map(hintPhrase)) : speaker.loaded),
+    [hints, chosen],
   )
   useEffect(() => {
     if (mode !== 'program' || program.blocks.length === 0) return
@@ -135,13 +145,13 @@ export function Training({ catalog }: { catalog: Catalog }) {
     }
     void plan()
     // The recordings tell how long the announcements really take.
-    void speaker.loaded.then(() => {
+    void prepared.then(() => {
       if (!outdated) void plan()
     })
     return () => {
       outdated = true
     }
-  }, [mode, program, timing])
+  }, [mode, program, timing, prepared])
 
   const change = (part: Partial<Setup>) => {
     const next = { ...setup, ...part }
@@ -151,10 +161,10 @@ export function Training({ catalog }: { catalog: Catalog }) {
 
   const category = catalog.categories.find((c) => c.id === setup.categoryId)
   if (!category) return <main className="page">Es sind noch keine Kategorien angelegt.</main>
-  const techniques = eligibleTechniques(catalog, setup.categoryId, setup.beltId)
   const repeatProbability = Math.min(setup.repeat[category.id] ?? category.repeatProbability, MAX_REPEAT)
 
   const isProgram = mode === 'program'
+  const withHints = chosen.filter((t) => t.hints?.length).length
   const nothing = isProgram ? program.blocks.length === 0 : techniques.length === 0
 
   const start = () => {
@@ -335,6 +345,18 @@ export function Training({ catalog }: { catalog: Catalog }) {
         )}
       </fieldset>
 
+      <div>
+        <label className="check">
+          <input type="checkbox" checked={hints} aria-describedby="hints-info" onChange={(e) => change({ hints: e.target.checked })} />
+          <span>Tipps geben</span>
+        </label>
+        <p className="hint" id="hints-info">
+          {withHints === 0
+            ? 'Für diese Auswahl gibt es noch keine Tipps.'
+            : `Nach der Ansage einer Technik hörst du einen Tipp dazu. ${withHints} von ${chosen.length} Techniken ${withHints === 1 ? 'hat' : 'haben'} Tipps.`}
+        </p>
+      </div>
+
       {!isProgram && (
         <label className="field">
           <span>
@@ -407,13 +429,14 @@ function Running({ session, state }: { session: TrainingSession; state: SessionS
     return () => clearInterval(timer)
   }, [session])
 
-  const { technique, phase, paused, count, set, side, attack } = state
+  const { technique, phase, paused, count, set, side, attack, hint } = state
   const breakRemaining = session.breakRemainingMs()
   let big = ''
   if (paused) big = 'Pause'
   else if (phase === 'category') big = category.name
   else if (phase === 'yoi') big = 'Yoi'
   else if (phase === 'ready') big = 'Bereit'
+  else if (phase === 'hint') big = hint ?? ''
   else if (phase === 'rest') big = 'Yame'
   else if (phase === 'break') big = breakRemaining > 0 ? formatTime(breakRemaining) : 'Yame'
   else if (phase === 'mawate') big = 'Mawate'
@@ -438,7 +461,7 @@ function Running({ session, state }: { session: TrainingSession; state: SessionS
       <p className="time">{remaining > 0 || techniqueCount ? formatTime(remaining) : 'Letzter Satz'}</p>
       <div className="now">
         <h1>{title}</h1>
-        <p className={/^\d+$/.test(big) ? 'count' : 'cue'}>{big}</p>
+        <p className={/^\d+$/.test(big) ? 'count' : phase === 'hint' && !paused ? 'cue tip' : 'cue'}>{big}</p>
         {techniqueCount && technique && (
           <p className="detail">
             {category.name} · Technik {session.starts.length} von {techniqueCount}

@@ -31,7 +31,12 @@ jobs:
         with:
           path: node_modules/.cache/voice
           key: voice-${{ hashFiles('voice/generate.py') }}
-      - name: Record the Japanese voice
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/hints
+          key: hints-${{ hashFiles('voice/*.py') }}-${{ hashFiles('public/data/techniques.json') }}
+          restore-keys: hints-${{ hashFiles('voice/*.py') }}-
+      - name: Record the voices
         # Without recordings the app uses the voice of the device. That must not hold back a change of techniques.
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         run: |

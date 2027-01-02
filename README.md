@@ -10,9 +10,13 @@ Helps you with your martial arts practice. Pick a category, a belt and a duratio
 
 SenpAI is a static website without a server of its own. The techniques are in [`public/data/techniques.json`](public/data/techniques.json). The technique management commits that file to `main` through the GitHub API, and the workflow deploys the site again, so changes reach everyone after a minute or two.
 
-All phrases are recorded, so they sound the same and equally loud on every phone. Every deployment records the Japanese ones with [VOICEVOX](https://voicevox.hiroshiba.jp/). Technique names are converted to Hiragana for that, and each technique can have its own spelling where the conversion is wrong. `voice/reading.py` decides on long vowels and accents, `voice/loudness.py` on the volume. The few German sentences are in `voice/german`, made with [Piper](https://github.com/OHF-Voice/piper1-gpl) and the free Thorsten voice. If a recording is missing, the phone's own voice speaks (Web Speech API).
+All phrases are recorded, so they sound the same and equally loud on every phone. Every deployment records the Japanese ones with [VOICEVOX](https://voicevox.hiroshiba.jp/). Technique names are converted to Hiragana for that, and each technique can have its own spelling where the conversion is wrong. `voice/reading.py` decides on long vowels and accents, `voice/loudness.py` on the volume. German is spoken by the free Thorsten voice with [Piper](https://github.com/OHF-Voice/piper1-gpl): the few fixed sentences are in `voice/german`, and hints are recorded with every deployment. If a recording is missing, the phone's own voice speaks (Web Speech API).
 
 Voice credit: VOICEVOX:玄野武宏. The [terms](https://github.com/VOICEVOX/voicevox_vvm) require this credit wherever the recordings are used.
+
+### Hints
+
+A technique can have any number of hints in German. With "Tipps geben", a training speaks a random one after the announcement and a different one before each further set, until none is left. Their recordings are only loaded for a training that uses them.
 
 ### Exam program
 
@@ -55,9 +59,11 @@ npm run dev
 npm test
 npm run build
 
-# optional, Linux only: record the Japanese voice
+# optional, Linux only: record the voices
 pip install -r voice/requirements.txt
 npm run voice
 ```
+
+On the development server, the technique management needs no token. It saves to `public/data/techniques.json` in the working copy, so the live site stays as it is. To undo such changes, run `git restore public/data/techniques.json`; to keep them, commit the file. Without own recordings, the development server plays those of the live site, and the voice of the device speaks what they lack, such as new hints.
 
 `src/session.ts` has the training logic, without any browser dependency. A fork's technique management writes to the fork, because the workflow sets `VITE_REPOSITORY`.

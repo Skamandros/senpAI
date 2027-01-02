@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { GitHubError, loadFromGitHub, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
+import { GitHubError, loadFromGitHub, LOCAL, NEW_TOKEN_URL, REPOSITORY, saveToGitHub, type StoredCatalog } from './github'
 import {
   beltBackground,
   CATEGORY_TYPES,
@@ -34,12 +34,12 @@ import {
 import { useReorder } from './reorder'
 import { RequirementsText } from './RequirementsText'
 import { toggleLines } from './structuredText'
-import { namePhrase } from './session'
+import { hintPhrase, namePhrase } from './session'
 import { appSpeaker as speaker } from './speech'
 import { load, store } from './storage'
 
 export function Admin() {
-  const [token, setToken] = useState(() => load<string>('token'))
+  const [token, setToken] = useState(() => (LOCAL ? 'local' : load<string>('token')))
   const [stored, setStored] = useState<StoredCatalog>()
   const [error, setError] = useState('')
 
@@ -51,7 +51,7 @@ export function Admin() {
       .then((result) => {
         if (!active) return
         if (catalogProblems(result.catalog).length > 0) throw new Error('Die Technikliste auf GitHub ist beschädigt.')
-        store('token', token)
+        if (!LOCAL) store('token', token)
         setStored(result)
       })
       .catch((e: Error) => {
@@ -152,7 +152,7 @@ function Editor({ stored, token, onStored, onLogout }: EditorProps) {
       const newSha = await saveToGitHub(token, { sha, catalog })
       onStored({ sha: newSha, catalog })
       setDraft(undefined)
-      setMessage({ error: false, text: 'Veröffentlicht. In etwa zwei Minuten sehen es alle im Training.' })
+      setMessage({ error: false, text: LOCAL ? 'Nur auf diesem Computer gespeichert, in public/data/techniques.json.' : 'Veröffentlicht. In etwa zwei Minuten sehen es alle im Training.' })
     } catch (e) {
       setMessage({
         error: true,
@@ -190,9 +190,11 @@ function Editor({ stored, token, onStored, onLogout }: EditorProps) {
             {name}
           </button>
         ))}
-        <button className="end" onClick={onLogout}>
-          Abmelden
-        </button>
+        {!LOCAL && (
+          <button className="end" onClick={onLogout}>
+            Abmelden
+          </button>
+        )}
       </nav>
 
       <fieldset disabled={busy} className="editor">
@@ -222,7 +224,7 @@ function Editor({ stored, token, onStored, onLogout }: EditorProps) {
                 Verwerfen
               </button>
               <button className="primary" disabled={busy || problems.length > 0} onClick={publish}>
-                {busy ? 'Moment …' : 'Veröffentlichen'}
+                {busy ? 'Moment …' : LOCAL ? 'Lokal speichern' : 'Veröffentlichen'}
               </button>
             </>
           )}
@@ -316,7 +318,7 @@ function Techniques({ catalog, onChange }: { catalog: Catalog; onChange: (t: Tec
                   <span className="swatch" style={{ background: belt && beltBackground(belt) }} />
                   <strong>{t.name || 'Ohne Namen'}</strong>
                   <span className="meta">
-                    {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction], base && `baut auf ${base.name || 'Ohne Namen'} auf`]
+                    {[belt?.name, formatSeconds(t.seconds), direction !== 'none' && DIRECTIONS[direction], base && `baut auf ${base.name || 'Ohne Namen'} auf`, t.hints && (t.hints.length === 1 ? '1 Tipp' : `${t.hints.length} Tipps`)]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
@@ -455,10 +457,56 @@ function TechniqueForm({ technique: t, catalog, onChange, onDelete }: TechniqueF
           onChange={(direction) => onChange({ direction })}
         />
       )}
+      <HintsField hints={t.hints ?? []} onChange={(hints) => onChange({ hints: hints.length > 0 ? hints : undefined })} />
       <button className="danger" onClick={onDelete}>
         Technik löschen
       </button>
     </div>
+  )
+}
+
+function HintsField({ hints, onChange }: { hints: string[]; onChange: (hints: string[]) => void }) {
+  return (
+    <fieldset className="field full">
+      <legend>Tipps (optional)</legend>
+      <div className="hints">
+        {hints.map((hint, i) => {
+          const phrase = hintPhrase(hint)
+          return (
+            <div key={i}>
+              <textarea
+                aria-label={`Tipp ${i + 1}`}
+                rows={2}
+                value={hint}
+                autoFocus={!hint}
+                onChange={(e) => onChange(hints.map((h, j) => (j === i ? e.target.value : h)))}
+              />
+              <div className="inline">
+                <button
+                  disabled={!phrase.text}
+                  aria-label={`Tipp ${i + 1} anhören`}
+                  onClick={() => {
+                    speaker.unlock()
+                    void speaker.speak(phrase)
+                  }}
+                >
+                  Anhören
+                </button>
+                <button aria-label={`Tipp ${i + 1} entfernen`} onClick={() => onChange(hints.filter((_, j) => j !== i))}>
+                  Entfernen
+                </button>
+              </div>
+            </div>
+          )
+        })}
+        <button onClick={() => onChange([...hints, ''])}>Tipp hinzufügen</button>
+      </div>
+      <small className="hint">
+        Mit „Tipps geben“ sagt die deutsche Stimme vor jedem Satz einen zufälligen Tipp, bei weiteren Sätzen einen anderen.
+        {hints.some((h) => h.trim() && !speaker.hasRecording(hintPhrase(h))) &&
+          ' Neue Tipps werden beim Veröffentlichen aufgenommen. Bis dahin hörst du die Stimme deines Geräts.'}
+      </small>
+    </fieldset>
   )
 }
 

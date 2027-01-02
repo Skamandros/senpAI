@@ -1,4 +1,4 @@
-"""Records every phrase of the app, the Japanese ones with VOICEVOX. Run it with `npm run voice`.
+"""Records every phrase of the app, the Japanese ones with VOICEVOX and the hints with Piper. Run it with `npm run voice`.
 
 Reads the texts as JSON from stdin and writes audio files and an index to public/voice.
 """
@@ -14,6 +14,7 @@ from pathlib import Path
 
 import lameenc
 import numpy as np
+from piper_tts import PiperVoice
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
 
 from loudness import level
@@ -23,6 +24,7 @@ STYLE_ID = 11  # Kurono Takehiro. The app has to show the credit "VOICEVOX:çŽ„é‡
 FAST_SECONDS = 0.4
 MAX_SPEED = 1.8
 GITHUB = "https://github.com"
+THORSTEN = "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/de/de_DE/thorsten/high/de_DE-thorsten-high"
 FILES = {
     "model.vvm": (f"{GITHUB}/VOICEVOX/voicevox_vvm/releases/download/0.17.1/4.vvm", "716d2900f6b93ba22119af0e236c32fdbf6fea81c519b5d4830afcb2db349522"),
     "onnxruntime.tgz": (
@@ -33,10 +35,17 @@ FILES = {
         f"{GITHUB}/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz",
         "fe6ba0e43542cef98339abdffd903e062008ea170b04e7e2a35da805902f382a",
     ),
+    "thorsten.onnx": (f"{THORSTEN}.onnx", "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1"),
+    "thorsten.onnx.json": (f"{THORSTEN}.onnx.json", "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a"),
 }
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "node_modules" / ".cache" / "voice"
 OUTPUT = ROOT / "public" / "voice"
+# The app only loads hints when a training needs them, so it has to tell them apart by their folder.
+HINTS = OUTPUT / "hints"
+# Recordings of hints by their text. Recording one takes a second or more, and most stay the same between deployments.
+HINT_CACHE = ROOT / "node_modules" / ".cache" / "hints"
+SENTENCE_PAUSE = 0.25
 # These few sentences never change, so their recordings are in the repository. They were made with Piper and
 # its voice "de_DE-thorsten-high", which is based on the Thorsten-Voice dataset (CC0).
 GERMAN = ROOT / "voice" / "german"
@@ -138,6 +147,31 @@ def record_fast(voice: Synthesizer, text: str) -> bytes:
     return buffer.getvalue()
 
 
+def record_hints(texts: list[str]) -> dict[str, bytes]:
+    files = {text: HINT_CACHE / (hashlib.sha256(text.encode()).hexdigest() + ".mp3") for text in texts}
+    HINT_CACHE.mkdir(parents=True, exist_ok=True)
+    for old in set(HINT_CACHE.iterdir()) - set(files.values()):
+        old.unlink()
+    missing = [text for text, file in files.items() if not file.exists()]
+    if missing:
+        download("thorsten.onnx.json")
+        voice = PiperVoice.load(str(download("thorsten.onnx")))
+        for text in missing:
+            try:
+                files[text].write_bytes(record_hint(voice, text))
+            except Exception as error:
+                print(f"::warning::No recording for {text!r}: {error}", file=sys.stderr)
+    return {text: file.read_bytes() for text, file in files.items() if file.exists()}
+
+
+def record_hint(voice: PiperVoice, text: str) -> bytes:
+    sentences = list(voice.synthesize(text))
+    rate = sentences[0].sample_rate
+    pause = np.zeros(int(SENTENCE_PAUSE * rate))
+    parts = [part for s in sentences for part in (trim(s.audio_float_array, rate), pause)][:-1]
+    return to_mp3(np.concatenate(parts), rate)
+
+
 def main() -> None:
     texts = json.load(sys.stdin)
     jobs = [(t, t, record, ".mp3") for t in texts["phrases"]]
@@ -145,7 +179,7 @@ def main() -> None:
     jobs += [(t, t, record_german, ".mp3") for t in texts["german"]]
     voice = synthesizer()
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for old in [*OUTPUT.glob("*.mp3"), *OUTPUT.glob("*.wav")]:
+    for old in [*OUTPUT.glob("**/*.mp3"), *OUTPUT.glob("*.wav")]:
         old.unlink()
     index = {}
     for key, text, recorder, suffix in jobs:
@@ -157,8 +191,18 @@ def main() -> None:
         # The name depends on the content, so browsers never play an outdated recording.
         index[key] = hashlib.sha256(audio).hexdigest()[:16] + suffix
         (OUTPUT / index[key]).write_bytes(audio)
+    hints = [text for text in texts["hints"] if text not in index]
+    try:
+        recorded = record_hints(hints)
+    except Exception as error:  # Without hints, the other recordings are still good.
+        print(f"::warning::No recordings of hints: {error}", file=sys.stderr)
+        recorded = {}
+    HINTS.mkdir(exist_ok=True)
+    for text, audio in recorded.items():
+        index[text] = f"{HINTS.name}/{hashlib.sha256(audio).hexdigest()[:16]}.mp3"
+        (OUTPUT / index[text]).write_bytes(audio)
     (OUTPUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Recorded {len(index)} of {len(jobs)} phrases")
+    print(f"Recorded {len(index)} of {len(jobs) + len(hints)} phrases")
     if not index:
         sys.exit(1)
 
